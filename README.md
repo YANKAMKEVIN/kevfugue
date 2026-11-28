@@ -1,0 +1,49 @@
+# KEVFUGUE · la Course des toits
+
+Un runner infini original, jouable dans le navigateur (téléphone d'abord).
+
+Ombrelune est une ville de toits d'ardoise, de cheminées et de lanternes. Ses messagers livrent le courrier en courant de toit en toit, poursuivis par **la Brume**, une nappe violette aux yeux d'ambre qui rattrape les distraits.
+
+## Jouer
+
+- **Glisse** à gauche ou à droite pour changer de couloir (trois couloirs).
+- **Glisse vers le haut** pour sauter (murets, trous entre les toits, caisses), **vers le bas** pour glisser sous les fanions. En l'air, glisser fait plonger.
+- **Frôle** les cheminées et les nacelles, saute et glisse au ras des obstacles : l'**élan** se remplit.
+- Élan plein : **tape deux fois** (ou le bouton FUGUE) pour la **Fugue**, trois secondes où tu fonces à travers tout.
+- Trébucher contre un mur fait approcher la Brume. Deux trébuchements rapprochés, et elle t'attrape.
+- Clavier : flèches ou ZQSD/WASD, Maj ou F pour la Fugue, P ou Échap pour la pause. Manette acceptée.
+
+## Contenu
+
+- **4 quartiers** qui se succèdent tous les 1 200 m, chacun avec son heure du jour, son ciel peint et sa musique : les Toits d'Ardoise (crépuscule), le Marché des Lanternes (nuit de fête), le Quartier des Horloges (heure bleue), les Serres Suspendues (aube).
+- **8 obstacles** : muret, fanion, cheminée, caisses (on court dessus), rampe, palissade, nacelle de téléphérique qui fonce vers toi, trou entre deux toits.
+- **25 motifs** d'obstacles sur 4 paliers de difficulté, chacun vérifié franchissable par un robot.
+- **4 bonus** améliorables sur 5 niveaux : aimant, parapluie (encaisse un choc), cerf-volant (on survole les toits), plumes ×2.
+- **7 messagers** avec chacun un pouvoir : Lou, Tiago, Maïa, Sacha, Noor, Vieux Gus, et Fil le ramoneur (débloqué au rang 8).
+- **Missions** : trois à la fois, 17 modèles. Les trois accomplies font monter le rang, donc le multiplicateur de score (jusqu'à ×31), et donnent un sceau de cire.
+- **Sceaux de cire** : ils permettent de repartir après une chute (1, puis 2, puis 4…).
+- **Défi du jour** : la même course pour tout le monde, avec des règles du jour (vent arrière, plumes d'or, brume tenace, mains nues, nuit sans lune) et un objectif de score.
+
+## Technique
+
+- TypeScript strict, Vite, aucune dépendance à l'exécution (polices Fraunces et Baloo 2 embarquées).
+- `src/core` : simulation pure et déterministe, sans DOM (physique, motifs, course, robot, missions, profil, sauvegarde, défi).
+- `src/render` : rendu Canvas 2D en pseudo-3D (ciels peints pré-rendus, immeubles, obstacles, coureurs dessinés en vectoriel, particules recyclées).
+- `src/ui` : application, écrans, HUD, commandes tactiles, sons et musique synthétisés (Web Audio).
+- Pas de temps fixe à 60 Hz, qualité graphique automatique (la résolution baisse si l'appareil peine).
+- Sauvegarde versionnée (v3) avec somme de contrôle, copie de secours, migrations depuis v1 et v2, correction des valeurs absurdes, code de transfert entre appareils.
+- Hors ligne après la première visite (service worker), installable (manifeste).
+
+## Tests
+
+```bash
+npm ci
+npm test          # types + tests unitaires + build + parcours robot dans Chromium
+npm run unit      # tests unitaires seuls
+npm run e2e       # parcours de bout en bout (après npm run build)
+PARCOURS=complet npm run e2e   # + une course de 12 000 m
+```
+
+- **Tests unitaires** : physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
+- **Parcours de bout en bout** : un robot joue au doigt dans un navigateur au format téléphone. Il demande au jeu le geste conseillé et le fait par un vrai glissement : menus, course, pause, quatre quartiers, chute, relance, résultats, rechargement, migration d'une vieille sauvegarde, boutique, défi du jour, sauvegarde corrompue, code de transfert, réglages.
+- La CI GitHub Actions bloque sur tout cela, puis publie le site sur GitHub Pages.
