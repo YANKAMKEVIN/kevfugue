@@ -16,16 +16,14 @@ export const isNative = (): boolean => Capacitor.isNativePlatform();
 export function initNatif(app: App): void {
   if (!isNative()) return;
   document.documentElement.classList.add('natif');
-  void CapApp.addListener('backButton', () => {
+  // Événements envoyés par MainActivity (voir pourquoi là-bas) : retour, arrière-plan, retour au premier plan.
+  document.addEventListener('kevretour', () => {
     const a = actionRetour(app.etatCourant, app.ecranCourant);
     console.info(`KEVFUGUE retour : ${a}`);
     if (a === 'quitter') void CapApp.exitApp();
     else app.retour(a);
   });
-  // « pause » arrive dès que l'activité passe derrière (bouton accueil, appel) ; appStateChange
-  // peut n'arriver qu'au retour dans l'appli.
-  void CapApp.addListener('pause', () => app.veille(true));
-  void CapApp.addListener('resume', () => app.veille(false));
-  void CapApp.addListener('appStateChange', ({ isActive }) => app.veille(!isActive));
+  document.addEventListener('kevpause', () => app.veille(true));
+  document.addEventListener('kevreprise', () => app.veille(false));
   console.info(`KEVFUGUE natif prêt v${VERSION}`);
 }
