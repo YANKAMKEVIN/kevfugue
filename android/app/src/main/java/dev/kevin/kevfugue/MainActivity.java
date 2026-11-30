@@ -34,7 +34,7 @@ public class MainActivity extends BridgeActivity {
             @Override
             public void handleOnBackPressed() {
                 Log.d(TAG, "retour envoyé au jeu");
-                if (bridge != null) bridge.triggerDocumentJSEvent("kevretour");
+                envoyer("kevretour");
             }
         });
     }
@@ -43,13 +43,13 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         immersive();
-        if (bridge != null) bridge.triggerDocumentJSEvent("kevreprise");
+        envoyer("kevreprise");
     }
 
     @Override
     public void onPause() {
         super.onPause();
-        if (bridge != null) bridge.triggerDocumentJSEvent("kevpause");
+        envoyer("kevpause");
     }
 
     @Override
@@ -73,6 +73,12 @@ public class MainActivity extends BridgeActivity {
             return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    /** Événement du document pour le jeu ; ignoré tant que la page n'est pas prête (premier onResume). */
+    private void envoyer(String nom) {
+        if (bridge == null) return;
+        bridge.eval("window.Capacitor && window.Capacitor.triggerEvent && window.Capacitor.triggerEvent('" + nom + "', 'document')", (v) -> {});
     }
 
     private void immersive() {

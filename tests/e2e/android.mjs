@@ -58,10 +58,11 @@ try {
   if (!(await until(page, 'la course démarre au toucher de « Courir »', () => window.__kevfugue.etatCourant === 'course', 10000))) throw new Error('la course n’a pas démarré');
   await page.evaluate(() => { window.__kevfugue.timeScale = 0.3; });
   await page.waitForFunction(() => window.__kevfugue.run.player.z > 8, null, { timeout: 20000 });
-  for (const g of ['saut', 'glisse', 'gauche', 'droite']) {
+  // La glissade d'abord : vers le bas en plein saut, c'est un plongeon, pas une glissade.
+  for (const g of ['glisse', 'saut', 'gauche', 'droite']) {
     await degager(page);
     await glisser(page, g);
-    await sleep(900);
+    await sleep(1500);
   }
   let s = await stats(page);
   check(s.sauts >= 1, `glisser vers le haut fait sauter (${s.sauts})`);
