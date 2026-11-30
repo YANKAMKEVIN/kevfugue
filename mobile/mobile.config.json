@@ -1,0 +1,8 @@
+{
+  "$comment": "Kit mobile : source de l'icône = une capture du jeu lui-même (le messager sur les toits d'Ombrelune au crépuscule, mobile/source-icone.png). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "mobile/source-icone.png",
+    "backgroundCrop": { "left": 260, "top": 720, "width": 740, "height": 740 },
+    "color": "#1b1638"
+  }
+}

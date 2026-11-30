@@ -63,6 +63,13 @@ export class Audio {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
 
+  /** Appli passée derrière : silence ; au retour, la musique reprend. */
+  veille(active: boolean): void {
+    if (!this.ctx) return;
+    if (active) void this.ctx.suspend();
+    else void this.ctx.resume();
+  }
+
   setSon(on: boolean): void {
     this.son = on;
     if (this.sfxBus && this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.7 : 0, this.ctx.currentTime, 0.05);

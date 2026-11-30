@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevfugue",
+  "appName": "KEVFUGUE",
+  "webDir": "dist",
+  "backgroundColor": "#1b1638",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#1b1638",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

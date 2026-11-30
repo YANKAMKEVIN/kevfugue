@@ -13,6 +13,7 @@ import { Audio } from './audio';
 import { fmt, h, icone, vibrer } from './dom';
 import { Hud } from './hud';
 import { Controls } from './input';
+import type { ActionRetour } from '../native/retour';
 import { ecranBoutique, ecranDefi, ecranMissions, ecranReglages, ecranResultats, ecranTitre, type Ctx } from './screens';
 
 type Etat = 'titre' | 'course' | 'pause' | 'relance' | 'resultats';
@@ -492,6 +493,28 @@ export class App implements Ctx {
     if (this.run.elan >= 1 && this.run.fugueT <= 0) return 'fugue';
     if (this.run.player.flying) return null;
     return this.conseiller.decide(this.run);
+  }
+
+  /** Bouton retour du téléphone dans l'appli Android (voir src/native/retour.ts). */
+  retour(a: Exclude<ActionRetour, 'quitter'>): void {
+    if (a === 'pause' || a === 'reprendre') this.togglePause();
+    else if (a === 'resultat') this.finir();
+    else {
+      this.clic();
+      this.ouvrir('titre');
+    }
+  }
+
+  /**
+   * Appli passée derrière (bouton accueil, appel) : la course se met en pause, le profil est
+   * sauvegardé et le son se tait ; au retour, la pause attend le joueur.
+   */
+  veille(active: boolean): void {
+    if (active) {
+      if (this.etat === 'course') this.togglePause();
+      save(this.kv, this.profile);
+      this.audio.veille(true);
+    } else this.audio.veille(false);
   }
 
   /** Accès pour le robot de test de bout en bout. */

@@ -4,6 +4,7 @@ import '@fontsource/fraunces/latin-700-italic.css';
 import '@fontsource/fraunces/latin-900-italic.css';
 import './styles.css';
 import { App } from './ui/app';
+import { initNatif, isNative } from './native/natif';
 
 const racine = document.getElementById('jeu');
 if (!racine) throw new Error('Élément #jeu introuvable');
@@ -15,7 +16,10 @@ declare global {
   }
 }
 window.__kevfugue = app;
+initNatif(app);
 
-if ('serviceWorker' in navigator && location.protocol === 'https:' && import.meta.env.PROD && import.meta.env.MODE !== 'single') {
+// Hors ligne : service worker sur le web ; l'appli Android embarque déjà tous ses fichiers.
+
+if ('serviceWorker' in navigator && !isNative() && location.protocol === 'https:' && import.meta.env.PROD && import.meta.env.MODE !== 'single') {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }

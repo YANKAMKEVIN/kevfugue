@@ -1,6 +1,6 @@
 {
   "name": "kevfugue",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "KEVFUGUE — la Course des toits : runner infini sur les toits d'Ombrelune",
@@ -12,16 +12,27 @@
     "types": "tsc --noEmit",
     "unit": "vitest run",
     "e2e": "node tests/e2e/parcours.mjs",
-    "test": "npm run types && npm run unit && npm run build && npm run e2e"
+    "test": "npm run types && npm run unit && npm run build && npm run e2e",
+    "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",
+    "mobile:icones": "node mobile/icones.mjs",
+    "mobile:apk": "npm run mobile:sync && cd android && ./gradlew --no-daemon assembleRelease",
+    "mobile:test": "node tests/e2e/android.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@fontsource/baloo-2": "^5.3.0",
     "@fontsource/fraunces": "^5.3.0",
     "@types/node": "^22.20.7",
     "playwright": "1.63.0",
+    "sharp": "0.35.5",
     "typescript": "5.8.3",
     "vite": "6.3.5",
     "vite-plugin-singlefile": "2.2.0",
     "vitest": "3.2.4"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3"
   }
 }
