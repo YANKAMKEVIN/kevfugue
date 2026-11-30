@@ -9,7 +9,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const APP = process.argv[2] || 'ios/build/Build/Products/Debug-iphonesimulator/App.app';
-const ROOT = new URL('../', import.meta.url).pathname;
+const ROOT = new URL('../../', import.meta.url).pathname;
 const ID = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId;
 const VERSION = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8')).version;
 const UP = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appId.split('.').pop().toUpperCase();
