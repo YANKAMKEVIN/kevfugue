@@ -47,3 +47,18 @@ PARCOURS=complet npm run e2e   # + une course de 12 000 m
 - **Tests unitaires** : physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
 - **Parcours de bout en bout** : un robot joue au doigt dans un navigateur au format téléphone. Il demande au jeu le geste conseillé et le fait par un vrai glissement : menus, course, pause, quatre quartiers, chute, relance, résultats, rechargement, migration d'une vieille sauvegarde, boutique, défi du jour, sauvegarde corrompue, code de transfert, réglages.
 - La CI GitHub Actions bloque sur tout cela, puis publie le site sur GitHub Pages.
+
+## Appli Android
+
+L'APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevfugue/releases/latest/download/kevfugue.apk> (l'ouvrir, puis autoriser l'installation).
+
+- Plein écran, écran toujours allumé, icône et écran de démarrage tirés du jeu lui-même (le messager sur les toits d'Ombrelune).
+- Bouton retour :
+  - en course, il met en pause ; en pause, il fait repartir ;
+  - après une chute, il montre le résultat ;
+  - le résultat et les écrans du menu ramènent à l'accueil ;
+  - à l'accueil, il quitte l'appli.
+- Quand l'appli passe derrière, la course se met en pause, le son se coupe et le profil est sauvegardé.
+- Tout est embarqué : l'appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l'APK, le fait jouer au doigt sur un émulateur Android (`tests/e2e/android.mjs`) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
