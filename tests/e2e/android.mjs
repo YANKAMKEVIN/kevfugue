@@ -59,10 +59,15 @@ try {
   await page.evaluate(() => { window.__kevfugue.timeScale = 0.3; });
   await page.waitForFunction(() => window.__kevfugue.run.player.z > 8, null, { timeout: 20000 });
   // La glissade d'abord : vers le bas en plein saut, c'est un plongeon, pas une glissade.
+  // Chaque geste est rejoué si l'émulateur lent l'a perdu (le compteur du jeu n'a pas bougé).
+  const compteur = { glisse: 'glissades', saut: 'sauts', gauche: 'couloirs', droite: 'couloirs' };
   for (const g of ['glisse', 'saut', 'gauche', 'droite']) {
-    await degager(page);
-    await glisser(page, g);
-    await sleep(1500);
+    const avant = (await stats(page))[compteur[g]];
+    for (let k = 0; k < 3 && (await stats(page))[compteur[g]] === avant; k++) {
+      await degager(page);
+      await glisser(page, g);
+      await sleep(1500);
+    }
   }
   let s = await stats(page);
   check(s.sauts >= 1, `glisser vers le haut fait sauter (${s.sauts})`);
