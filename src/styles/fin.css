@@ -1,0 +1,132 @@
+/* Écrans de fin : les blocs arrivent en file (0,3 s d'écart), la prochaine récompense en dernier. */
+
+.file {
+  animation: file 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation-delay: calc(var(--i, 0) * 0.3s);
+}
+
+@keyframes file {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .file {
+    animation-delay: 0s !important;
+  }
+}
+
+/* Le panneau tient toujours dans l'écran : seules les missions défilent, les boutons restent visibles. */
+.resultats {
+  overflow: hidden;
+}
+
+.resultats .panneau {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  padding: 16px 18px;
+}
+
+.res-titre {
+  margin: 0;
+  font-family: var(--titre);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(1.5rem, 7.4vw, 2rem);
+  line-height: 1.1;
+}
+
+.resultats.victoire .res-titre {
+  color: var(--or);
+}
+
+.res-phrase {
+  margin: 2px 0 10px !important;
+  color: var(--creme) !important;
+  font-weight: 600;
+  line-height: 1.3 !important;
+}
+
+.res-details {
+  flex: 1 1 auto;
+  min-height: 64px;
+  margin-top: 10px;
+}
+
+.res-details h3 {
+  margin: 4px 0 6px;
+}
+
+.res-details .missions {
+  gap: 6px;
+}
+
+.res-details .mission {
+  padding: 8px 10px;
+}
+
+.res-suite {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 10px 0 0 !important;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(255, 210, 90, 0.1);
+  border: 1px solid rgba(255, 210, 90, 0.3);
+  color: var(--creme) !important;
+  font-weight: 800;
+  line-height: 1.3 !important;
+  text-align: left;
+}
+
+.res-suite .ico {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--or);
+}
+
+.resultats .boutons {
+  margin-top: 12px;
+  gap: 2px;
+  flex: none;
+}
+
+.btn-discret {
+  min-height: 44px;
+  padding: 0.2em 1.4em;
+  font-size: 1rem;
+  color: var(--creme-2);
+}
+
+/* Chute : pourquoi, en une ligne. */
+.relance-raison {
+  color: var(--creme) !important;
+  font-weight: 600;
+  margin: 6px 0 8px !important;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .resultats .panneau {
+    max-width: 640px;
+    padding: 10px 16px;
+  }
+
+  .res-stats,
+  .res-details {
+    display: none;
+  }
+
+  .resultats .boutons.colonne {
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .resultats .boutons .btn-principal {
+    flex: 1;
+  }
+}

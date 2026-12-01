@@ -1,0 +1,171 @@
+/* Main fantôme du premier geste : cible éclairée, reste assombri. Elle ne prend aucun toucher. */
+
+.guide {
+  --dx: 0;
+  --dy: -1;
+  --tour: 0deg;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s, visibility 0s 0.25s;
+}
+
+.guide.on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s;
+}
+
+.guide.vers-bas {
+  --dy: 1;
+  --tour: 180deg;
+}
+
+.guide.vers-gauche {
+  --dx: -1;
+  --dy: 0;
+  --tour: -90deg;
+}
+
+.guide.vers-droite {
+  --dx: 1;
+  --dy: 0;
+  --tour: 90deg;
+}
+
+/* Le halo laisse voir le coureur et la piste du doigt ; tout le reste recule dans l'ombre. */
+.guide-voile {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 74% 27% at 50% 65%, rgba(10, 6, 24, 0) 56%, rgba(10, 6, 24, 0.7) 100%);
+}
+
+.guide-scene {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0;
+  height: 0;
+}
+
+/* La piste montre le sens même sans mouvement : une traînée claire et un chevron au bout. */
+.guide-piste {
+  position: absolute;
+  left: -27px;
+  top: -80px;
+  width: 54px;
+  height: 160px;
+  border-radius: 27px;
+  background: linear-gradient(0deg, rgba(255, 244, 227, 0.04), rgba(255, 244, 227, 0.34));
+  box-shadow: inset 0 0 0 2px rgba(255, 244, 227, 0.5), 0 0 34px rgba(255, 210, 90, 0.45);
+  transform: rotate(var(--tour));
+}
+
+.guide-fleche {
+  position: absolute;
+  left: 9px;
+  top: 6px;
+  width: 36px;
+  height: 36px;
+  color: var(--creme);
+  filter: drop-shadow(0 2px 3px rgba(18, 14, 38, 0.7));
+}
+
+.guide-fleche svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.main-fantome {
+  position: absolute;
+  left: -32px;
+  top: -5px;
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 6px 10px rgba(10, 4, 30, 0.6));
+  animation: main-glisse 1.35s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+
+.main-fantome svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes main-glisse {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * -54px), calc(var(--dy) * -54px)) scale(1.14);
+  }
+  16%,
+  22% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * -54px), calc(var(--dy) * -54px)) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 54px), calc(var(--dy) * 54px)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 54px), calc(var(--dy) * 54px)) scale(1.08);
+  }
+}
+
+.guide-texte,
+.hint-texte {
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  background: rgba(18, 14, 38, 0.82);
+  border: 1px solid var(--bord);
+  color: var(--creme);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: none;
+}
+
+.guide-texte {
+  position: absolute;
+  left: 50%;
+  bottom: calc(112px + var(--safe-b));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .guide-scene {
+    left: 74%;
+    top: 50%;
+  }
+
+  .guide-voile {
+    background: radial-gradient(ellipse 46% 60% at 60% 56%, rgba(10, 6, 24, 0) 56%, rgba(10, 6, 24, 0.7) 100%);
+  }
+
+  .guide-piste {
+    top: -60px;
+    height: 120px;
+  }
+
+  .guide-texte {
+    bottom: calc(64px + var(--safe-b));
+  }
+}
+
+/* Mouvement réduit : la main reste posée au départ de la piste, le chevron dit le sens. */
+@media (prefers-reduced-motion: reduce) {
+  .main-fantome {
+    animation: none !important;
+    transform: translate(calc(var(--dx) * -40px), calc(var(--dy) * -40px));
+  }
+
+  .geste {
+    animation: none !important;
+  }
+}

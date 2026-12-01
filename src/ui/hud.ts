@@ -1,6 +1,8 @@
 import { POWER_KINDS, POWERS, type PowerKind } from '../core/config';
+import type { Guidage } from '../core/guide';
 import type { Run } from '../core/run';
 import { fmt, h, icone } from './dom';
+import { MainFantome } from './main-fantome';
 
 /** Affichage tête haute pendant la course. Mises à jour sans recréer le DOM. */
 export class Hud {
@@ -15,6 +17,8 @@ export class Hud {
   private toasts: HTMLDivElement;
   private banner: HTMLDivElement;
   private hint: HTMLDivElement;
+  private hintCle = '';
+  private main = new MainFantome();
   private last = { score: -1, dist: -1, plumes: -1, elan: -1 };
 
   constructor(onPause: () => void, onFugue: () => void) {
@@ -49,7 +53,9 @@ export class Hud {
       pw.append(el);
       this.powers[k] = { el, ring };
     }
+    // La main et son voile passent sous le reste du HUD : score et pause restent bien lisibles.
     this.root = h('div', { class: 'hud' },
+      this.main.root,
       h('div', { class: 'hud-top' },
         h('div', { class: 'hud-left' }, this.score, h('div', { class: 'hud-row' }, this.distance, this.mult)),
         h('div', { class: 'hud-right' },
@@ -79,6 +85,7 @@ export class Hud {
     this.mult.textContent = `×${mult}`;
     this.toasts.replaceChildren();
     this.banner.className = 'banner';
+    this.setGuide(null);
   }
 
   update(run: Run, durees: Record<PowerKind, number>): void {
@@ -130,12 +137,30 @@ export class Hud {
     this.banner.className = 'banner on';
   }
 
-  setHint(texte: string | null, geste = ''): void {
+  /** Affiche ce que le guide désigne : main fantôme pour le premier geste, simple consigne ensuite. */
+  setGuide(g: Guidage | null): void {
+    if (g?.main && g.texte && g.direction) {
+      this.main.montrer(g.direction, g.texte);
+      this.setHint(null);
+      return;
+    }
+    this.main.cacher();
+    this.setHint(g?.texte ?? null, g?.direction ?? '');
+  }
+
+  get mainVisible(): boolean {
+    return this.main.visible;
+  }
+
+  private setHint(texte: string | null, geste = ''): void {
+    const cle = texte ? `${geste}|${texte}` : '';
+    if (cle === this.hintCle) return;
+    this.hintCle = cle;
     if (!texte) {
       this.hint.className = 'hint';
       return;
     }
-    this.hint.replaceChildren(h('div', { class: `geste ${geste}` }), h('div', {}, texte));
+    this.hint.replaceChildren(h('div', { class: `geste ${geste}` }), h('div', { class: 'hint-texte' }, texte));
     this.hint.className = 'hint on';
   }
 }

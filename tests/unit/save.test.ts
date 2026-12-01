@@ -69,6 +69,33 @@ describe('sauvegarde', () => {
     expect(r.profile.sceaux).toBe(1);
   });
 
+  it('migration depuis la v3 : qui a déjà couru ne revoit pas la main fantôme', () => {
+    const v3 = (champs: Record<string, unknown>) => {
+      const { premierGeste: _, ...ancien } = { ...newProfile(), ...champs };
+      const data = JSON.stringify(ancien);
+      const kv = memoryKV();
+      kv.setItem(KEY, JSON.stringify({ v: 3, sum: hash(data), data }));
+      return load(kv);
+    };
+    const neuf = v3({});
+    expect(neuf.depuis).toBe(3);
+    expect(neuf.profile.version).toBe(4);
+    expect(neuf.profile.premierGeste).toBe(false);
+    expect(v3({ tutoriel: true }).profile.premierGeste).toBe(true);
+    expect(v3({ totaux: { courses: 2, plumes: 0, distance: 0, sauts: 0, esquives: 0 } }).profile.premierGeste).toBe(true);
+    expect(v3({ meilleurScore: 900 }).profile.premierGeste).toBe(true);
+    expect(v3({ plumes: 77 }).profile.plumes).toBe(77);
+  });
+
+  it('un code de transfert de la version précédente (KF3) se charge encore', () => {
+    const { premierGeste: _, ...ancien } = { ...newProfile(), plumes: 321, tutoriel: true };
+    const data = JSON.stringify(ancien);
+    const code = `KF3-${btoa(JSON.stringify({ v: 3, sum: hash(data), data }))}`;
+    const p = importCode(code);
+    expect(p?.plumes).toBe(321);
+    expect(p?.premierGeste).toBe(true);
+  });
+
   it('les valeurs absurdes sont corrigées', () => {
     const kv = memoryKV();
     const p = newProfile() as unknown as Record<string, unknown>;
@@ -101,9 +128,9 @@ describe('sauvegarde', () => {
     p.plumes = 4242;
     p.owned.push('gus');
     const code = exportCode(p);
-    expect(code.startsWith('KF3-')).toBe(true);
+    expect(code.startsWith('KF4-')).toBe(true);
     expect(importCode(code)).toEqual(p);
-    expect(importCode('KF3-abîmé')).toBeNull();
+    expect(importCode('KF4-abîmé')).toBeNull();
     expect(importCode('bonjour')).toBeNull();
   });
 });

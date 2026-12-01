@@ -2,7 +2,7 @@ import { CHARACTERS, characterById, type Character, type CharacterId } from '../
 import { POWER_KINDS, POWERS, powerDuration, UPGRADE_MAX, type PowerKind } from '../core/config';
 import { MODIFIER_TEXT, type Daily } from '../core/daily';
 import { liveProgress, missionText, RANK_MAX, templateById } from '../core/missions';
-import { multiplier, upgradeCost, type Profile, type RunReport } from '../core/profile';
+import { multiplier, upgradeCost, type Profile } from '../core/profile';
 import type { RunStats } from '../core/run';
 import { drawPortrait } from '../render/runner';
 import { drawPowerIcon } from '../render/sprites';
@@ -50,6 +50,13 @@ function entete(ctx: Ctx, titre: string): HTMLElement {
   );
 }
 
+/** Bouton d'achat : trop cher, il porte un cadenas en plus de sa teinte éteinte. */
+function boutonPrix(plumes: number, prix: number, attrs: Record<string, string>, onclick: () => void): HTMLElement {
+  const tropCher = plumes < prix;
+  return h('button', { class: `btn btn-petit btn-or ${tropCher ? 'trop-cher' : ''}`, 'aria-label': `${fmt(prix)} plumes${tropCher ? `, il en manque ${fmt(prix - plumes)}` : ''}`, ...attrs, onclick },
+    tropCher ? icone('cadenas', 'ico mini') : null, icone('plume', 'ico mini'), fmt(prix));
+}
+
 export function logo(): HTMLElement {
   return h('div', { class: 'logo' },
     h('div', { class: 'logo-kev' }, 'KEV'),
@@ -70,13 +77,14 @@ export function ecranTitre(ctx: Ctx): HTMLElement {
     ),
     logo(),
     h('div', { class: 'record' }, p.meilleurScore > 0 ? h('span', {}, icone('couronne', 'ico mini'), `Record ${fmt(p.meilleurScore)}`) : h('span', {}, 'Ombrelune attend son messager')),
-    h('div', { class: 'titre-bas' },
+    // Un seul gros bouton, sous le pouce ; le reste du menu se fait discret, tout en bas.
+    h('div', { class: 'titre-action' },
       h('button', { class: 'btn btn-principal', 'data-action': 'courir', onclick: () => ctx.courir() }, h('span', { class: 'btn-titre' }, 'Courir'), h('span', { class: 'btn-sous' }, `avec ${perso.nom}`)),
-      h('div', { class: 'titre-menu' },
-        h('button', { class: 'tuile', 'data-action': 'missions', onclick: () => { ctx.clic(); ctx.ouvrir('missions'); } }, icone('cible'), h('b', {}, 'Missions'), h('small', {}, `×${multiplier(p)}`)),
-        h('button', { class: 'tuile', 'data-action': 'boutique', onclick: () => { ctx.clic(); ctx.ouvrir('boutique'); } }, icone('personnage'), h('b', {}, 'Messagers'), h('small', {}, `${p.owned.length}/${CHARACTERS.length}`)),
-        h('button', { class: `tuile ${defiFait ? '' : 'pulse'}`, 'data-action': 'defi', onclick: () => { ctx.clic(); ctx.ouvrir('defi'); } }, icone('calendrier'), h('b', {}, 'Défi'), h('small', {}, defiFait ? 'réussi' : 'du jour')),
-      ),
+    ),
+    h('nav', { class: 'titre-menu', 'aria-label': 'Menu' },
+      h('button', { class: 'tuile', 'data-action': 'missions', onclick: () => { ctx.clic(); ctx.ouvrir('missions'); } }, icone('cible'), h('b', {}, 'Missions'), h('small', {}, `score ×${multiplier(p)}`)),
+      h('button', { class: 'tuile', 'data-action': 'boutique', onclick: () => { ctx.clic(); ctx.ouvrir('boutique'); } }, icone('personnage'), h('b', {}, 'Messagers'), h('small', {}, `${p.owned.length} sur ${CHARACTERS.length}`)),
+      h('button', { class: 'tuile', 'data-action': 'defi', onclick: () => { ctx.clic(); ctx.ouvrir('defi'); } }, icone(defiFait ? 'coche' : 'calendrier'), h('b', {}, 'Défi'), h('small', {}, defiFait ? 'réussi' : 'du jour')),
     ),
   );
 }
@@ -116,8 +124,8 @@ export function ecranMissions(ctx: Ctx): HTMLElement {
 export function ecranBoutique(ctx: Ctx, onglet: 'persos' | 'ameliorations', changerOnglet: (o: 'persos' | 'ameliorations') => void): HTMLElement {
   const p = ctx.profile;
   const tabs = h('div', { class: 'onglets', role: 'tablist' },
-    h('button', { class: onglet === 'persos' ? 'on' : '', role: 'tab', 'data-onglet': 'persos', onclick: () => changerOnglet('persos') }, 'Messagers'),
-    h('button', { class: onglet === 'ameliorations' ? 'on' : '', role: 'tab', 'data-onglet': 'ameliorations', onclick: () => changerOnglet('ameliorations') }, 'Améliorations'),
+    h('button', { class: onglet === 'persos' ? 'on' : '', role: 'tab', 'aria-selected': String(onglet === 'persos'), 'data-onglet': 'persos', onclick: () => changerOnglet('persos') }, 'Messagers'),
+    h('button', { class: onglet === 'ameliorations' ? 'on' : '', role: 'tab', 'aria-selected': String(onglet === 'ameliorations'), 'data-onglet': 'ameliorations', onclick: () => changerOnglet('ameliorations') }, 'Améliorations'),
   );
   let corps: HTMLElement;
   if (onglet === 'persos') {
@@ -128,7 +136,7 @@ export function ecranBoutique(ctx: Ctx, onglet: 'persos' | 'ameliorations', chan
       if (choisi) action = h('div', { class: 'etat choisi' }, icone('coche', 'ico mini'), 'En course');
       else if (possede) action = h('button', { class: 'btn btn-petit', 'data-choisir': c.id, onclick: () => ctx.choisirPerso(c.id) }, 'Choisir');
       else if (c.rangRequis !== undefined) action = h('div', { class: 'etat verrou' }, icone('cadenas', 'ico mini'), `Rang ${c.rangRequis}`);
-      else action = h('button', { class: `btn btn-petit btn-or ${p.plumes < c.prix ? 'trop-cher' : ''}`, 'data-acheter': c.id, onclick: () => ctx.acheterPerso(c.id) }, icone('plume', 'ico mini'), fmt(c.prix));
+      else action = boutonPrix(p.plumes, c.prix, { 'data-acheter': c.id }, () => ctx.acheterPerso(c.id));
       return h('article', { class: `carte ${choisi ? 'choisie' : ''} ${possede ? '' : 'verrouillee'}`, 'data-perso': c.id },
         portrait(c, 150),
         h('div', { class: 'carte-corps' },
@@ -155,11 +163,11 @@ export function ecranBoutique(ctx: Ctx, onglet: 'persos' | 'ameliorations', chan
         h('div', { class: 'amelio-corps' },
           h('b', {}, POWERS[k].nom),
           h('small', {}, `${POWERS[k].desc} ${k === 'parapluie' ? 'Reste ouvert' : 'Dure'} ${powerDuration(k, n).toFixed(1).replace('.', ',')} s.`),
-          h('div', { class: 'pips' }, ...Array.from({ length: UPGRADE_MAX }, (_, i) => h('span', { class: i < n ? 'on' : '' }))),
+          h('div', { class: 'pips', role: 'img', 'aria-label': `Niveau ${n} sur ${UPGRADE_MAX}` }, ...Array.from({ length: UPGRADE_MAX }, (_, i) => h('span', { class: i < n ? 'on' : '' })), h('small', { class: 'pips-texte' }, `niv. ${n}/${UPGRADE_MAX}`)),
         ),
         cout === null
           ? h('div', { class: 'etat choisi' }, 'Max')
-          : h('button', { class: `btn btn-petit btn-or ${p.plumes < cout ? 'trop-cher' : ''}`, 'data-ameliorer': k, onclick: () => ctx.acheterAmelioration(k) }, icone('plume', 'ico mini'), fmt(cout)),
+          : boutonPrix(p.plumes, cout, { 'data-ameliorer': k }, () => ctx.acheterAmelioration(k)),
       );
     }));
   }
@@ -189,7 +197,7 @@ export function ecranReglages(ctx: Ctx, message = ''): HTMLElement {
   const r = ctx.profile.reglages;
   const bascule = (k: 'son' | 'musique' | 'vibrations', label: string): HTMLElement =>
     h('label', { class: 'bascule' }, h('span', {}, label), h('input', { type: 'checkbox', checked: r[k], 'data-reglage': k, onchange: (e: Event) => ctx.reglage(k, (e.target as HTMLInputElement).checked) }), h('i', {}));
-  const champ = h('textarea', { class: 'code', rows: 3, placeholder: 'Colle ici un code KF3-…', 'aria-label': 'Code de transfert' });
+  const champ = h('textarea', { class: 'code', rows: 3, placeholder: 'Colle ici un code KF4-…', 'aria-label': 'Code de transfert' });
   const qualites: Array<[Profile['reglages']['qualite'], string]> = [['auto', 'Auto'], ['haute', 'Haute'], ['basse', 'Économe']];
   return h('section', { class: 'ecran panneau-ecran' },
     entete(ctx, 'Réglages'),
@@ -197,7 +205,7 @@ export function ecranReglages(ctx: Ctx, message = ''): HTMLElement {
       bascule('son', 'Bruitages'),
       bascule('musique', 'Musique'),
       bascule('vibrations', 'Vibrations'),
-      h('div', { class: 'reglage-ligne' }, h('span', {}, 'Qualité graphique'), h('div', { class: 'segments' }, ...qualites.map(([v, l]) => h('button', { class: r.qualite === v ? 'on' : '', 'data-qualite': v, onclick: () => ctx.qualite(v) }, l)))),
+      h('div', { class: 'reglage-ligne' }, h('span', {}, 'Qualité graphique'), h('div', { class: 'segments' }, ...qualites.map(([v, l]) => h('button', { class: r.qualite === v ? 'on' : '', 'aria-pressed': String(r.qualite === v), 'data-qualite': v, onclick: () => ctx.qualite(v) }, l)))),
       h('h3', {}, 'Transférer ma progression'),
       h('p', { class: 'note' }, 'Copie ce code pour retrouver tes plumes et tes messagers sur un autre appareil.'),
       h('div', { class: 'boutons' },
@@ -215,30 +223,6 @@ export function ecranReglages(ctx: Ctx, message = ''): HTMLElement {
         h('li', {}, 'Clavier : flèches ou ZQSD, Maj pour la Fugue, P pour la pause.'),
       ),
       h('p', { class: 'note' }, 'KEVFUGUE · un jeu original de Kevin Creations.'),
-    ),
-  );
-}
-
-export function ecranResultats(ctx: Ctx, stats: RunStats, rep: RunReport, daily: boolean, onRejouer: () => void): HTMLElement {
-  const p = ctx.profile;
-  return h('section', { class: 'ecran resultats' },
-    h('div', { class: 'panneau' },
-      h('div', { class: 'res-sur' }, daily ? `Défi du jour · ${ctx.daily.titre}` : 'Course terminée'),
-      rep.nouveauRecord ? h('div', { class: 'record-badge' }, icone('couronne', 'ico mini'), 'Nouveau record !') : null,
-      h('div', { class: 'res-score', 'data-score': rep.score }, fmt(rep.score)),
-      h('div', { class: 'res-stats' },
-        h('div', {}, h('b', {}, `${fmt(stats.distance)} m`), h('small', {}, 'parcourus')),
-        h('div', {}, h('b', {}, h('span', {}, icone('plume', 'ico mini'), fmt(stats.plumes))), h('small', {}, 'plumes')),
-        h('div', {}, h('b', {}, String(stats.esquives)), h('small', {}, 'esquives')),
-      ),
-      daily ? h('div', { class: `defi-res ${rep.defiReussi || p.defi.reussi ? 'ok' : ''}` }, rep.defiReussi ? 'Défi réussi : +2 sceaux !' : p.defi.reussi ? 'Défi déjà réussi aujourd\'hui.' : `Objectif : ${fmt(ctx.daily.objectif)} points`) : null,
-      rep.rangAtteint ? h('div', { class: 'rang-up' }, h('b', {}, `Rang ${rep.rangAtteint} !`), h('span', {}, `Multiplicateur ×${multiplier(p)} · +1 sceau`)) : null,
-      h('h3', {}, 'Missions'),
-      listeMissions(ctx),
-      h('div', { class: 'boutons' },
-        h('button', { class: 'btn btn-secondaire', 'data-action': 'accueil', onclick: () => { ctx.clic(); ctx.ouvrir('titre'); } }, 'Accueil'),
-        h('button', { class: 'btn btn-principal', 'data-action': 'rejouer', onclick: onRejouer }, h('span', { class: 'btn-titre' }, 'Rejouer')),
-      ),
     ),
   );
 }

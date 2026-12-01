@@ -18,9 +18,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
   return el;
 }
 
-export function fmt(n: number): string {
-  return Math.floor(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
-}
+export { fmt } from '../core/format';
 
 /** Icônes SVG maison (pas de police d'icônes externe). */
 export const ICONES = {
