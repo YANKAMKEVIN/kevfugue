@@ -2,19 +2,22 @@ import { Bot } from '../core/bot';
 import { characterById, type CharacterId } from '../core/characters';
 import { POWER_KINDS, POWERS, powerDuration, type PowerKind } from '../core/config';
 import { dailyFor, dateKey, type Daily } from '../core/daily';
+import { guider, GUIDE_FINI, premierGesteFait, type Progres } from '../core/guide';
 import { completedDuring, missionText } from '../core/missions';
 import { applyRunResult, buyCharacter, buyUpgrade, runConfigFor, selectCharacter, type Profile, type RunReport } from '../core/profile';
+import type { Action } from '../core/player';
 import { Run, type Input, type RunEvent } from '../core/run';
 import { exportCode, importCode, load, save, type KV, type LoadSource } from '../core/save';
 import { Scene } from '../render/scene';
 import { drawPowerIcon } from '../render/sprites';
 import { PALETTES } from '../render/palettes';
 import { Audio } from './audio';
-import { fmt, h, icone, vibrer } from './dom';
+import { fmt, h, vibrer } from './dom';
 import { Hud } from './hud';
 import { Controls } from './input';
 import type { ActionRetour } from '../native/retour';
-import { ecranBoutique, ecranDefi, ecranMissions, ecranReglages, ecranResultats, ecranTitre, type Ctx } from './screens';
+import { ecranRelance, ecranResultats } from './fin';
+import { ecranBoutique, ecranDefi, ecranMissions, ecranReglages, ecranTitre, type Ctx } from './screens';
 
 type Etat = 'titre' | 'course' | 'pause' | 'relance' | 'resultats';
 type Ecran = 'titre' | 'boutique' | 'missions' | 'defi' | 'reglages';
@@ -53,6 +56,12 @@ export class App implements Ctx {
   private annoncees = new Set<string>();
   private durees: Record<PowerKind, number> = { aimant: 1, parapluie: 1, cerfvolant: 1, double: 1 };
   private tutoEtape = 0;
+  /** Geste conseillé pour le premier obstacle, tant que la main fantôme est là. */
+  private urgence: Action | null = null;
+  private guideImages = 0;
+  /** Ralenti du premier geste : la valeur glisse vers sa cible pour éviter tout à-coup. */
+  private ralenti = 1;
+  private ralentiCible = 1;
   private relanceTimer = 0;
   private dernierRapport: RunReport | null = null;
   private frameMs = 16;
@@ -90,7 +99,8 @@ export class App implements Ctx {
     this.resize();
     this.scene.warm();
     this.show();
-    if (this.source === 'secours' || (this.source === 'reparee' && this.profile.totaux.courses === 0)) {
+    // « Réparée » couvre aussi une ancienne version migrée (depuis ≠ null) : là, rien n'est perdu.
+    if (this.source === 'secours' || (this.source === 'reparee' && r.depuis === null)) {
       this.notice(this.source === 'secours' ? 'Sauvegarde abîmée : ta copie de secours a été restaurée.' : 'Sauvegarde illisible : une nouvelle partie commence.');
     }
     if (this.source === 'reparee' || this.source === 'secours') save(this.kv, this.profile);
@@ -144,7 +154,7 @@ export class App implements Ctx {
       else el = ecranReglages(this, this.reglagesMsg);
       this.reglagesMsg = '';
     } else if (this.etat === 'pause') el = this.ecranPause();
-    else if (this.etat === 'relance') el = this.ecranRelance();
+    else if (this.etat === 'relance') el = ecranRelance(this, this.run, { relancer: () => this.relancer(), rejouer: () => this.rejouerVite(), terminer: () => this.finir() });
     else if (this.etat === 'resultats' && this.dernierRapport) el = ecranResultats(this, this.run.stats, this.dernierRapport, this.enDefi, () => this.courir(this.enDefi));
     this.layer.replaceChildren(...(el ? [el] : []));
   }
@@ -169,26 +179,6 @@ export class App implements Ctx {
     );
   }
 
-  private ecranRelance(): HTMLElement {
-    const r = this.run;
-    const cout = r.reviveCost;
-    const peut = this.profile.sceaux >= cout;
-    const titre = r.cause === 'brume' ? 'La Brume t\'a rattrapé\u00a0!' : r.cause === 'chute' ? 'Quelle chute\u00a0!' : 'Aïe, en plein dedans\u00a0!';
-    const barre = h('div', { class: 'compte' });
-    return h('section', { class: 'ecran relance' },
-      h('div', { class: 'panneau' },
-        h('h2', {}, titre),
-        h('div', { class: 'pause-stats' }, `${fmt(r.stats.score)} points · ${fmt(r.stats.distance)} m`),
-        peut ? h('p', {}, 'Briser un sceau de cire pour repartir ?') : h('p', {}, 'Il te faut un sceau de cire pour repartir. Les missions et le défi du jour en donnent.'),
-        peut ? barre : null,
-        h('div', { class: 'boutons colonne' },
-          peut ? h('button', { class: 'btn btn-principal', 'data-action': 'relancer', onclick: () => this.relancer() }, h('span', { class: 'btn-titre' }, 'Repartir'), h('span', { class: 'btn-sous' }, icone('sceau', 'ico mini'), `${cout} sceau${cout > 1 ? 'x' : ''}`)) : null,
-          h('button', { class: 'btn btn-secondaire', 'data-action': 'terminer', onclick: () => this.finir() }, 'Voir le résultat'),
-        ),
-      ),
-    );
-  }
-
   // ----- Course -----
 
   courir(defi = false): void {
@@ -205,7 +195,11 @@ export class App implements Ctx {
     this.annoncees.clear();
     for (const k of POWER_KINDS) this.durees[k] = powerDuration(k, this.profile.upgrades[k], k === 'aimant' ? this.run.cfg.perks.aimant : k === 'cerfvolant' ? this.run.cfg.perks.cerfvolant : 1);
     this.hud.reset(this.run.cfg.multiplier);
-    this.tutoEtape = this.profile.tutoriel ? 99 : 0;
+    this.tutoEtape = this.profile.tutoriel ? GUIDE_FINI : 0;
+    this.urgence = null;
+    this.guideImages = 0;
+    this.ralenti = 1;
+    this.ralentiCible = 1;
     this.etat = 'course';
     this.ecran = 'titre';
     this.audio.biome = 0;
@@ -244,20 +238,37 @@ export class App implements Ctx {
     this.show();
   }
 
-  private finir(): void {
-    if (this.etat !== 'relance' && this.etat !== 'pause') return;
-    this.dernierRapport = applyRunResult(this.profile, this.run.stats, this.enDefi ? this.daily : undefined);
+  /** Intègre la course au profil (plumes, record, missions) et sauvegarde. */
+  private clore(): RunReport {
+    const rapport = applyRunResult(this.profile, this.run.stats, this.enDefi ? this.daily : undefined);
+    this.dernierRapport = rapport;
     this.profile.tutoriel = true;
     save(this.kv, this.profile);
+    return rapport;
+  }
+
+  /** Après une chute sans sceau : la course suivante part en un toucher, le bilan tient en une ligne. */
+  private rejouerVite(): void {
+    if (this.etat !== 'relance') return;
+    const rapport = this.clore();
+    this.courir(this.enDefi);
+    if (rapport.nouveauRecord) this.hud.toast(`Nouveau record : ${fmt(rapport.score)}`, 'bonus');
+    else if (rapport.rangAtteint) this.hud.toast(`Rang ${rapport.rangAtteint} atteint !`, 'mission');
+  }
+
+  private finir(): void {
+    if (this.etat !== 'relance' && this.etat !== 'pause') return;
+    const rapport = this.clore();
     this.etat = 'resultats';
     this.audio.intensite = 0;
-    if (this.dernierRapport.nouveauRecord) this.audio.play('record');
-    else if (this.dernierRapport.missionsFaites.length) this.audio.play('mission');
+    if (rapport.nouveauRecord) this.audio.play('record');
+    else if (rapport.missionsFaites.length) this.audio.play('mission');
     this.show();
   }
 
   private finDeCourse(): void {
     this.etat = 'relance';
+    this.hud.setGuide(null);
     this.audio.intensite = 0;
     this.relanceTimer = 6;
     this.show();
@@ -273,7 +284,8 @@ export class App implements Ctx {
     this.controls.pollGamepad();
     const actif = this.etat === 'course' || this.etat === 'titre';
     if (actif) {
-      this.acc += dtReel * this.timeScale;
+      this.ralenti += (this.ralentiCible - this.ralenti) * Math.min(1, dtReel * 8);
+      this.acc += dtReel * this.timeScale * (this.demo ? 1 : this.ralenti);
       let n = 0;
       const maxSteps = Math.max(5, Math.ceil(this.timeScale * 5));
       while (this.acc >= 1 / 60 && n < maxSteps) {
@@ -299,7 +311,7 @@ export class App implements Ctx {
     this.scene.draw(this.run, this.etat === 'pause' || this.etat === 'relance' || this.etat === 'resultats' ? 0 : dtReel);
     if (!this.demo) {
       this.hud.update(this.run, this.durees);
-      if (this.etat === 'course') this.tutoriel();
+      if (this.etat === 'course') this.guidage();
     }
   }
 
@@ -317,28 +329,24 @@ export class App implements Ctx {
     } else this.lentDepuis = 0;
   }
 
-  private tutoriel(): void {
-    if (this.tutoEtape >= 99) return;
+  /**
+   * Premiers pas : le guide (src/core/guide.ts) dit quoi désigner. Tant que la main fantôme attend
+   * le tout premier geste, le monde tourne au ralenti ; ce geste fait, on le retient pour de bon.
+   */
+  private guidage(): void {
+    if (this.tutoEtape >= GUIDE_FINI && this.profile.premierGeste) return;
     const r = this.run;
-    const etapes: Array<[string, string, () => boolean]> = [
-      ['Glisse vers le haut pour sauter', 'haut', () => r.stats.sauts > 0],
-      ['Glisse vers le bas pour glisser', 'bas', () => r.stats.glissades > 0],
-      ['Glisse sur le côté pour changer de couloir', 'cote', () => r.stats.couloirs > 0],
-      ['Frôle les obstacles : l\'élan se remplit', '', () => r.elan > 0.25 || r.stats.distance > 450],
-    ];
-    const e = etapes[this.tutoEtape];
-    if (!e) {
-      this.hud.setHint(null);
-      this.tutoEtape = 99;
-      return;
+    const progres: Progres = { distance: r.stats.distance, sauts: r.stats.sauts, glissades: r.stats.glissades, couloirs: r.stats.couloirs, elan: r.elan };
+    if (!this.profile.premierGeste && premierGesteFait(progres)) {
+      this.profile.premierGeste = true;
+      save(this.kv, this.profile);
     }
-    if (r.stats.distance < 25) return;
-    if (e[2]()) {
-      this.tutoEtape++;
-      this.hud.setHint(null);
-      return;
-    }
-    this.hud.setHint(e[0], e[1]);
+    // L'obstacle qui arrive décide du geste montré ; une fois choisi, il ne change plus.
+    if (!this.profile.premierGeste && !this.urgence && this.guideImages++ % 6 === 0) this.urgence = this.conseiller.decide(r);
+    const g = guider({ etape: this.tutoEtape, premierGeste: this.profile.premierGeste }, progres, this.urgence);
+    this.tutoEtape = g.etape;
+    this.ralentiCible = g.ralenti;
+    this.hud.setGuide(g);
   }
 
   private handleEvents(evs: RunEvent[]): void {
@@ -515,6 +523,11 @@ export class App implements Ctx {
       save(this.kv, this.profile);
       this.audio.veille(true);
     } else this.audio.veille(false);
+  }
+
+  /** Vrai tant que la main fantôme du premier geste est à l'écran. */
+  get mainFantome(): boolean {
+    return this.hud.mainVisible;
   }
 
   /** Accès pour le robot de test de bout en bout. */

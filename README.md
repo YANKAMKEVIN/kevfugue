@@ -13,6 +13,15 @@ Ombrelune est une ville de toits d'ardoise, de cheminées et de lanternes. Ses m
 - Trébucher contre un mur fait approcher la Brume. Deux trébuchements rapprochés, et elle t'attrape.
 - Clavier : flèches ou ZQSD/WASD, Maj ou F pour la Fugue, P ou Échap pour la pause. Manette acceptée.
 
+## Premiers pas et lisibilité
+
+Le jeu suit une grille de qualité tirée des jeux mobiles les plus téléchargés ; chaque point est mesuré par un test.
+
+- **Accueil** : un seul gros bouton, « Courir », centré à 75,5 % de la hauteur (zone du pouce), 280 × 71 px. Missions, Messagers et Défi sont des entrées discrètes, tout en bas. Un toucher suffit pour jouer.
+- **Premier geste guidé** : à la première course, une main fantôme mime le glissement à faire (celui qui franchit l'obstacle qui arrive), le coureur reste éclairé, le reste s'assombrit et le monde tourne au ralenti. Elle ne prend aucun toucher. Dès le premier geste, elle s'efface pour de bon (drapeau `premierGeste` de la sauvegarde) ; les règles suivantes arrivent une à la fois, en jouant.
+- **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Rejouer » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Rejouer » est utilisable tout de suite.
+- **Lisibilité** : toutes les cibles font au moins 44 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, cadenas, niveau en chiffres) ; or, menthe et rouge de cire restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
+
 ## Contenu
 
 - **4 quartiers** qui se succèdent tous les 1 200 m, chacun avec son heure du jour, son ciel peint et sa musique : les Toits d'Ardoise (crépuscule), le Marché des Lanternes (nuit de fête), le Quartier des Horloges (heure bleue), les Serres Suspendues (aube).
@@ -27,11 +36,11 @@ Ombrelune est une ville de toits d'ardoise, de cheminées et de lanternes. Ses m
 ## Technique
 
 - TypeScript strict, Vite, aucune dépendance à l'exécution (polices Fraunces et Baloo 2 embarquées).
-- `src/core` : simulation pure et déterministe, sans DOM (physique, motifs, course, robot, missions, profil, sauvegarde, défi).
+- `src/core` : simulation pure et déterministe, sans DOM (physique, motifs, course, robot, missions, profil, sauvegarde, défi, guide des premiers pas dans `guide.ts`, mots de fin de course dans `praise.ts`).
 - `src/render` : rendu Canvas 2D en pseudo-3D (ciels peints pré-rendus, immeubles, obstacles, coureurs dessinés en vectoriel, particules recyclées).
-- `src/ui` : application, écrans, HUD, commandes tactiles, sons et musique synthétisés (Web Audio).
+- `src/ui` : application, écrans (`screens.ts`, fins de course dans `fin.ts`), HUD, main fantôme, commandes tactiles, sons et musique synthétisés (Web Audio).
 - Pas de temps fixe à 60 Hz, qualité graphique automatique (la résolution baisse si l'appareil peine).
-- Sauvegarde versionnée (v3) avec somme de contrôle, copie de secours, migrations depuis v1 et v2, correction des valeurs absurdes, code de transfert entre appareils.
+- Sauvegarde versionnée (v4) avec somme de contrôle, copie de secours, migrations depuis v1, v2 et v3, correction des valeurs absurdes, code de transfert entre appareils (les codes KF3 de la version précédente se chargent toujours).
 - Hors ligne après la première visite (service worker), installable (manifeste).
 
 ## Tests
@@ -40,11 +49,13 @@ Ombrelune est une ville de toits d'ardoise, de cheminées et de lanternes. Ses m
 npm ci
 npm test          # types + tests unitaires + build + parcours robot dans Chromium
 npm run unit      # tests unitaires seuls
-npm run e2e       # parcours de bout en bout (après npm run build)
+npm run e2e       # grille + parcours de bout en bout (après npm run build)
+npm run e2e:grille   # la grille seule (deux téléphones, une minute)
 PARCOURS=complet npm run e2e   # + une course de 12 000 m
 ```
 
-- **Tests unitaires** : physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
+- **Tests unitaires** : guide des premiers pas, mots de fin de course, palette (contrastes, daltonisme, jamais la couleur seule), physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
+- **Grille** (`tests/e2e/grille.mjs`), sur deux téléphones debout (412 × 915 et 360 × 640) : taille et position du bouton d'accueil, un toucher avant de jouer, main fantôme visible, traversée par le doigt, puis disparue pour de bon, premier geste en moins de 10 s, chute relancée en un toucher, résultats en file, et sur chaque écran les cibles (44 px) et le contraste réel de chaque texte, mesuré sur les pixels peints derrière lui (`tests/e2e/grille-kit.mjs`).
 - **Parcours de bout en bout** : un robot joue au doigt dans un navigateur au format téléphone. Il demande au jeu le geste conseillé et le fait par un vrai glissement : menus, course, pause, quatre quartiers, chute, relance, résultats, rechargement, migration d'une vieille sauvegarde, boutique, défi du jour, sauvegarde corrompue, code de transfert, réglages.
 - La CI GitHub Actions bloque sur tout cela, puis publie le site sur GitHub Pages.
 

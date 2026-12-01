@@ -206,7 +206,7 @@ await jeu(() => {
 await page.reload();
 await page.waitForFunction(() => !!window.__kevfugue);
 const migre = await jeu(() => ({ plumes: window.__kevfugue.profile.plumes, v: window.__kevfugue.profile.version, src: window.__kevfugue.source }));
-verifier(migre.plumes === 12000 && migre.v === 3 && migre.src === 'reparee', 'la sauvegarde v1 est migrée en v3');
+verifier(migre.plumes === 12000 && migre.v === 4 && migre.src === 'reparee', 'la sauvegarde v1 est migrée en v4');
 
 console.log('Boutique');
 await page.click('[data-action=boutique]');
@@ -257,7 +257,7 @@ console.log('Code de transfert');
 await page.click('[data-action=reglages]');
 await page.click('[data-action=exporter]');
 const code = await page.locator('textarea.code').inputValue();
-verifier(code.startsWith('KF3-'), 'un code de transfert est produit');
+verifier(code.startsWith('KF4-'), 'un code de transfert est produit');
 const autre = await navigateur.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
 const p2 = await autre.newPage();
 await p2.goto(URL_JEU);

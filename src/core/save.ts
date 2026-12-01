@@ -75,6 +75,12 @@ function v2to3(d: Raw): Raw {
   return { ...d, rang: 0, missions: missionsForRank(0), totaux: {}, defi: {}, reglages: {}, tutoriel: true, sceaux: num(d.sceaux, 0) + 1 };
 }
 
+/** v3 → v4 : drapeau du premier geste. Qui a déjà couru n'a plus besoin de la main fantôme. */
+function v3to4(d: Raw): Raw {
+  const t = (typeof d.totaux === 'object' && d.totaux) ? (d.totaux as Raw) : {};
+  return { ...d, premierGeste: d.tutoriel === true || num(t.courses, 0) > 0 || num(d.meilleurScore, 0) > 0 };
+}
+
 export function migrate(version: number, data: Raw): Raw {
   let d = data;
   let v = version;
@@ -85,6 +91,10 @@ export function migrate(version: number, data: Raw): Raw {
   if (v < 3) {
     d = v2to3(d);
     v = 3;
+  }
+  if (v < 4) {
+    d = v3to4(d);
+    v = 4;
   }
   return d;
 }
@@ -125,6 +135,7 @@ export function sanitize(d: Raw): Profile {
     defi: { date: typeof df.date === 'string' ? df.date : '', meilleur: num(df.meilleur, 0), reussi: bool(df.reussi, false) },
     reglages: { son: bool(r.son, true), musique: bool(r.musique, true), vibrations: bool(r.vibrations, true), qualite },
     tutoriel: bool(d.tutoriel, false),
+    premierGeste: bool(d.premierGeste, false),
   };
 }
 

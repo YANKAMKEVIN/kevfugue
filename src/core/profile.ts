@@ -4,7 +4,7 @@ import type { Daily } from './daily';
 import { applyRun, missionsForRank, RANK_MAX, type MissionState } from './missions';
 import type { RunConfig, RunStats } from './run';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface Settings {
   son: boolean;
@@ -29,6 +29,8 @@ export interface Profile {
   defi: { date: string; meilleur: number; reussi: boolean };
   reglages: Settings;
   tutoriel: boolean;
+  /** Le tout premier geste a été fait : la main fantôme ne revient plus. */
+  premierGeste: boolean;
 }
 
 export function newProfile(): Profile {
@@ -47,6 +49,7 @@ export function newProfile(): Profile {
     defi: { date: '', meilleur: 0, reussi: false },
     reglages: { son: true, musique: true, vibrations: true, qualite: 'auto' },
     tutoriel: false,
+    premierGeste: false,
   };
 }
 
@@ -108,6 +111,8 @@ export interface RunReport {
   plumes: number;
   score: number;
   nouveauRecord: boolean;
+  /** Meilleur score avant cette course. */
+  recordPrecedent: number;
   missionsFaites: string[];
   rangAtteint: number | null;
   sceauxGagnes: number;
@@ -116,7 +121,7 @@ export interface RunReport {
 
 /** Intègre une course terminée au profil : plumes, records, missions, défi du jour. */
 export function applyRunResult(p: Profile, s: RunStats, daily?: Daily): RunReport {
-  const report: RunReport = { plumes: s.plumes, score: Math.floor(s.score), nouveauRecord: false, missionsFaites: [], rangAtteint: null, sceauxGagnes: 0, defiReussi: false };
+  const report: RunReport = { plumes: s.plumes, score: Math.floor(s.score), nouveauRecord: false, recordPrecedent: p.meilleurScore, missionsFaites: [], rangAtteint: null, sceauxGagnes: 0, defiReussi: false };
   p.plumes += s.plumes;
   p.totaux.courses++;
   p.totaux.plumes += s.plumes;

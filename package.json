@@ -1,6 +1,6 @@
 {
   "name": "kevfugue",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "KEVFUGUE — la Course des toits : runner infini sur les toits d'Ombrelune",
@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "types": "tsc --noEmit",
     "unit": "vitest run",
-    "e2e": "node tests/e2e/parcours.mjs",
+    "e2e": "node tests/e2e/grille.mjs && node tests/e2e/parcours.mjs",
+    "e2e:grille": "node tests/e2e/grille.mjs",
     "test": "npm run types && npm run unit && npm run build && npm run e2e",
     "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",
     "mobile:icones": "node mobile/icones.mjs",
