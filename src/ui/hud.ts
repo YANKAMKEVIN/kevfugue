@@ -3,6 +3,7 @@ import type { Guidage } from '../core/guide';
 import type { Run } from '../core/run';
 import { fmt, h, icone } from './dom';
 import { MainFantome } from './main-fantome';
+import { motFrole, VOL_DUREE, VOL_MAX, volPlume } from '../render/juice';
 
 /** Affichage tête haute pendant la course. Mises à jour sans recréer le DOM. */
 export class Hud {
@@ -10,6 +11,13 @@ export class Hud {
   private score: HTMLDivElement;
   private distance: HTMLDivElement;
   private plumes: HTMLSpanElement;
+  private chipPlumes!: HTMLDivElement;
+  /** Plumes encore en vol vers le compteur (pas encore affichées). */
+  private enVol = 0;
+  private volIndex = 0;
+  /** Nombre de plumes posées sur le compteur depuis le départ (tests). */
+  plumesPosees = 0;
+  reduit = false;
   private mult: HTMLDivElement;
   private elanFill: HTMLDivElement;
   private fugueBtn: HTMLButtonElement;
@@ -59,7 +67,7 @@ export class Hud {
       h('div', { class: 'hud-top' },
         h('div', { class: 'hud-left' }, this.score, h('div', { class: 'hud-row' }, this.distance, this.mult)),
         h('div', { class: 'hud-right' },
-          h('div', { class: 'chip chip-plumes' }, icone('plume'), this.plumes),
+          (this.chipPlumes = h('div', { class: 'chip chip-plumes' }, icone('plume'), this.plumes)),
           h('button', { class: 'icon-btn pause-btn', 'aria-label': 'Pause', onclick: (e: Event) => { e.stopPropagation(); onPause(); } }, icone('pause')),
         ),
       ),
@@ -80,8 +88,57 @@ export class Hud {
     }
   }
 
+  /**
+   * Une plume ramassée jaillit du coureur (`from`, en px d'écran) et vole jusqu'au compteur, qui la compte
+   * à l'arrivée et sursaute. Au-delà de VOL_MAX en vol, ou en mouvement réduit, elle compte tout de suite.
+   */
+  volPlume(from: { x: number; y: number } | null, n: number): void {
+    if (!from || this.reduit || this.enVol + n > VOL_MAX * 3 || this.root.querySelectorAll('.plume-vol').length >= VOL_MAX) {
+      this.pop();
+      return;
+    }
+    const r = this.chipPlumes.getBoundingClientRect();
+    const to = { x: r.left + 18, y: r.top + r.height / 2 };
+    const i = this.volIndex++;
+    const el = h('div', { class: 'plume-vol', 'aria-hidden': 'true' }, icone('plume'));
+    this.root.append(el);
+    this.enVol += n;
+    const images: Keyframe[] = [];
+    for (let j = 0; j <= 10; j++) {
+      const q = volPlume(from, to, i, j / 10);
+      images.push({ transform: `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -50%) scale(${q.s.toFixed(2)}) rotate(${(j * 24 * (i % 2 ? 1 : -1)).toFixed(0)}deg)`, opacity: j === 10 ? 0.6 : 1 });
+    }
+    let fini = false;
+    const arrivee = (): void => {
+      if (fini) return;
+      fini = true;
+      el.remove();
+      this.enVol = Math.max(0, this.enVol - n);
+      this.plumesPosees += n;
+      this.pop();
+    };
+    const anim = el.animate?.(images, { duration: VOL_DUREE * 1000, easing: 'linear', fill: 'forwards' });
+    if (anim) anim.onfinish = arrivee;
+    // Filet de sécurité : onglet en arrière-plan, animation coupée.
+    window.setTimeout(arrivee, VOL_DUREE * 1000 + 250);
+  }
+
+  private pop(): void {
+    this.chipPlumes.classList.remove('pop');
+    void this.chipPlumes.offsetWidth;
+    this.chipPlumes.classList.add('pop');
+  }
+
+  /** Frôlement : le mot monte en audace avec la série. */
+  frole(serie: number): void {
+    const m = motFrole(serie);
+    this.toast(m.texte, `esquive serie-${m.niveau}`);
+  }
+
   reset(mult: number): void {
     this.last = { score: -1, dist: -1, plumes: -1, elan: -1 };
+    this.enVol = 0;
+    this.root.querySelectorAll('.plume-vol').forEach((e) => e.remove());
     this.mult.textContent = `×${mult}`;
     this.toasts.replaceChildren();
     this.banner.className = 'banner';
@@ -99,9 +156,10 @@ export class Hud {
       this.last.dist = d;
       this.distance.textContent = `${fmt(d)} m`;
     }
-    if (run.stats.plumes !== this.last.plumes) {
-      this.last.plumes = run.stats.plumes;
-      this.plumes.textContent = fmt(run.stats.plumes);
+    const affichees = Math.max(0, run.stats.plumes - this.enVol);
+    if (affichees !== this.last.plumes) {
+      this.last.plumes = affichees;
+      this.plumes.textContent = fmt(affichees);
     }
     const e = Math.round(run.elan * 100);
     if (e !== this.last.elan) {

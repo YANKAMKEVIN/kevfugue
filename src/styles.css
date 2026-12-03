@@ -1028,6 +1028,7 @@ textarea.code {
 }
 
 [data-etat='course'] .hud,
+[data-etat='chute'] .hud,
 [data-etat='pause'] .hud,
 [data-etat='relance'] .hud {
   display: block;
@@ -1455,5 +1456,77 @@ textarea.code {
 
   .titre-menu {
     margin-top: 10px;
+  }
+}
+
+/* ----- Sensations de course : plumes qui volent au compteur, séries de frôlements ----- */
+.plume-vol {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 5;
+  color: #ffe08a;
+  filter: drop-shadow(0 0 6px rgba(255, 210, 110, 0.9));
+  will-change: transform;
+}
+
+.plume-vol .ico {
+  width: 100%;
+  height: 100%;
+}
+
+.chip-plumes.pop {
+  animation: plume-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes plume-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+    box-shadow: 0 0 18px rgba(255, 210, 110, 0.85);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.toast.esquive {
+  animation: frole-in 0.32s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.toast.esquive.serie-1 {
+  font-size: 1.5rem;
+  color: #ffd27a;
+}
+
+.toast.esquive.serie-2 {
+  font-size: 1.7rem;
+  color: #ffb36b;
+  box-shadow: 0 0 16px rgba(255, 170, 90, 0.55);
+}
+
+.toast.esquive.serie-3 {
+  font-size: 1.9rem;
+  color: #fff1c4;
+  background: linear-gradient(180deg, rgba(232, 70, 60, 0.92), rgba(150, 30, 40, 0.92));
+  box-shadow: 0 0 22px rgba(255, 120, 90, 0.7);
+}
+
+@keyframes frole-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
   }
 }

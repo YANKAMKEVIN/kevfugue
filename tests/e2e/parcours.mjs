@@ -144,6 +144,9 @@ const gestes = await jouerAuDoigt(650);
 s = await stats();
 verifier((await etat()) === 'course' && s.distance >= 650, `650 m courus au doigt (${gestes} gestes, ${s.plumes} plumes)`);
 await capture('08_course');
+await pause(800);
+const posees = await jeu(() => window.__kevfugue.plumesPosees);
+verifier(posees > 0, `les plumes volent jusqu'au compteur (${posees} posées)`);
 
 console.log('Pause');
 await page.click('.pause-btn');
@@ -153,6 +156,8 @@ const zPause = await jeu(() => window.__kevfugue.run.player.z);
 await pause(500);
 verifier((await jeu(() => window.__kevfugue.run.player.z)) === zPause, 'le monde est figé en pause');
 await capture('09_pause');
+await pause(400);
+verifier(Number((await page.locator('.chip-plumes').textContent()).replace(/\D/g, '')) === (await stats()).plumes, 'le compteur affiche toutes les plumes une fois posées');
 await page.click('[data-action=reprendre]');
 verifier((await etat()) === 'course', 'reprise');
 
@@ -171,6 +176,10 @@ verifier(s.quartiers >= 4, `les quatre quartiers traversés (${s.quartiers})`);
 
 console.log('Chute, relance et résultats');
 await jeu(() => { const a = window.__kevfugue; a.autopilot = false; a.timeScale = 1; });
+await page.waitForFunction(() => ['chute', 'relance'].includes(window.__kevfugue.etatCourant), null, { timeout: 60000 });
+verifier((await etat()) === 'chute', 'la chute fige l\'image avant la relance');
+await pause(120);
+await capture('13a_chute');
 await attendreEtat('relance');
 await pause(300);
 await capture('13_relance');

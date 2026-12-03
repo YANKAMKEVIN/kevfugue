@@ -13,13 +13,14 @@ import { drawPowerIcon } from '../render/sprites';
 import { PALETTES } from '../render/palettes';
 import { Audio } from './audio';
 import { fmt, h, vibrer } from './dom';
+import { arretChute, serieFrole, vibeFor } from '../render/juice';
 import { Hud } from './hud';
 import { Controls } from './input';
 import type { ActionRetour } from '../native/retour';
 import { ecranRelance, ecranResultats } from './fin';
 import { ecranBoutique, ecranDefi, ecranMissions, ecranReglages, ecranTitre, type Ctx } from './screens';
 
-type Etat = 'titre' | 'course' | 'pause' | 'relance' | 'resultats';
+type Etat = 'titre' | 'course' | 'chute' | 'pause' | 'relance' | 'resultats';
 type Ecran = 'titre' | 'boutique' | 'missions' | 'defi' | 'reglages';
 
 function storage(): KV {
@@ -61,6 +62,11 @@ export class App implements Ctx {
   private guideImages = 0;
   /** Ralenti du premier geste : la valeur glisse vers sa cible pour éviter tout à-coup. */
   private ralenti = 1;
+  /** Temps restant (s) de l'arrêt sur image de la chute. */
+  private chuteT = 0;
+  /** Instants (s) des frôlements de la course, pour les séries. */
+  private frolements: number[] = [];
+  private readonly reduit: boolean = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private ralentiCible = 1;
   private relanceTimer = 0;
   private dernierRapport: RunReport | null = null;
@@ -81,6 +87,8 @@ export class App implements Ctx {
     const canvas = h('canvas', { class: 'jeu', 'aria-label': 'Les toits d\'Ombrelune' });
     this.scene = new Scene(canvas);
     this.hud = new Hud(() => this.togglePause(), () => this.input('fugue'));
+    this.scene.reduit = this.reduit;
+    this.hud.reduit = this.reduit;
     this.hud.paintIcons((g, k) => {
       g.translate(32, 34);
       drawPowerIcon(g, k, 26);
@@ -200,6 +208,8 @@ export class App implements Ctx {
     this.guideImages = 0;
     this.ralenti = 1;
     this.ralentiCible = 1;
+    this.frolements = [];
+    this.elanDeDepart();
     this.etat = 'course';
     this.ecran = 'titre';
     this.audio.biome = 0;
@@ -233,6 +243,7 @@ export class App implements Ctx {
     this.profile.sceaux -= cout;
     save(this.kv, this.profile);
     this.run.revive();
+    this.elanDeDepart();
     this.etat = 'course';
     this.audio.play('bonus');
     this.show();
@@ -256,7 +267,18 @@ export class App implements Ctx {
     else if (rapport.rangAtteint) this.hud.toast(`Rang ${rapport.rangAtteint} atteint !`, 'mission');
   }
 
+  /** Départ (et relance) : poussière aux pieds, traits de vitesse qui fouettent, petit coup de vibreur. */
+  private elanDeDepart(): void {
+    this.scene.impactAge = -1;
+    if (this.reduit) return;
+    this.scene.departAge = 0;
+    const p = this.run.player;
+    this.scene.burst('depart', p.x, p.y, p.z + 0.4);
+    vibrer(vibeFor('depart'), this.profile.reglages.vibrations && !this.autopilot);
+  }
+
   private finir(): void {
+    if (this.etat === 'chute') this.finDeCourse();
     if (this.etat !== 'relance' && this.etat !== 'pause') return;
     const rapport = this.clore();
     this.etat = 'resultats';
@@ -267,6 +289,7 @@ export class App implements Ctx {
   }
 
   private finDeCourse(): void {
+    this.chuteT = 0;
     this.etat = 'relance';
     this.hud.setGuide(null);
     this.audio.intensite = 0;
@@ -301,6 +324,10 @@ export class App implements Ctx {
         if (this.etat !== 'course' && !this.demo) break;
       }
       if (n === maxSteps) this.acc = 0;
+    }
+    if (this.etat === 'chute') {
+      this.chuteT -= dtReel;
+      if (this.chuteT <= 0) this.finDeCourse();
     }
     if (this.etat === 'relance' && this.profile.sceaux >= this.run.reviveCost) {
       this.relanceTimer -= dtReel;
@@ -360,7 +387,11 @@ export class App implements Ctx {
         case 'glisse': this.audio.play('glisse'); break;
         case 'refus': this.audio.play('refus'); break;
         case 'atterrit': this.scene.burst('atterrit', p.x, p.y, p.z); break;
-        case 'plume': this.audio.play('plume'); this.scene.burst('plume', p.x, p.y + 1, p.z + 0.5); break;
+        case 'plume':
+          this.audio.play('plume');
+          this.scene.burst('plume', p.x, p.y + 1, p.z + 0.5);
+          this.hud.volPlume(this.scene.toScreen(p.x, p.y + 1, p.z + 0.5), e.n);
+          break;
         case 'bonus':
           this.audio.play('bonus');
           this.scene.burst('bonus', p.x, p.y + 1, p.z + 0.5, '#fff1c4');
@@ -375,7 +406,14 @@ export class App implements Ctx {
           break;
         case 'brise': this.scene.burst('brise', p.x, p.y + 1, p.z + 1.2, this.scene.briqueCss); this.scene.shake = Math.max(this.scene.shake, 0.25); break;
         case 'esquive':
-          if (e.style === 'frole') this.hud.toast('Frôlé !', 'esquive');
+          if (e.style === 'frole') {
+            const t = performance.now() / 1000;
+            const serie = serieFrole(this.frolements, t) + 1;
+            this.frolements.push(t);
+            if (this.frolements.length > 20) this.frolements.shift();
+            this.hud.frole(serie);
+            vibrer(vibeFor(serie >= 3 ? 'serie' : 'frole'), vib);
+          }
           break;
         case 'elanPlein':
           this.hud.toast('Élan plein : tape deux fois !', 'elan');
@@ -402,8 +440,16 @@ export class App implements Ctx {
           this.audio.play('choc');
           this.scene.shake = 1;
           this.scene.flash = 0.6;
-          vibrer([100, 50, 200], vib);
-          this.finDeCourse();
+          vibrer(vibeFor('chute'), vib);
+          this.chuteT = arretChute(this.reduit, this.autopilot);
+          if (this.chuteT > 0) {
+            // Arrêt sur image : la scène se fige, zoome sur le choc et se décolore, puis le bilan s'ouvre.
+            this.etat = 'chute';
+            this.scene.impactAge = 0;
+            this.hud.setGuide(null);
+            this.audio.intensite = 0;
+            this.show();
+          } else this.finDeCourse();
           break;
         default: break;
       }
@@ -523,6 +569,11 @@ export class App implements Ctx {
       save(this.kv, this.profile);
       this.audio.veille(true);
     } else this.audio.veille(false);
+  }
+
+  /** Plumes posées sur le compteur après leur vol (tests). */
+  get plumesPosees(): number {
+    return this.hud.plumesPosees;
   }
 
   /** Vrai tant que la main fantôme du premier geste est à l'écran. */

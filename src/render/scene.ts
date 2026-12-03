@@ -6,6 +6,7 @@ import { hash } from '../core/rng';
 import type { Run } from '../core/run';
 import { css, mixRGB, rgb, shade, type RGB } from './colors';
 import { Particles } from './fx';
+import { impactChute, intensiteVitesse } from './juice';
 import { biomeBlend, PALETTES, type Palette } from './palettes';
 import { drawRunnerBack, type Pose } from './runner';
 import { paintSky } from './sky';
@@ -66,6 +67,12 @@ export class Scene {
   private look: Look = characterById('lou').look;
   shake = 0;
   flash = 0;
+  /** Âge (s) de l'arrêt sur image de la chute ; négatif hors chute. */
+  impactAge = -1;
+  /** Âge (s) de l'élan de départ ; négatif une fois passé. */
+  departAge = -1;
+  /** Mouvement réduit : pas de zoom d'impact ni de traits de vitesse permanents. */
+  reduit = false;
   /** Qualité : nombre de détails dessinés. */
   detail: 'haute' | 'basse' = 'haute';
   private items: Drawable[] = [];
@@ -153,6 +160,17 @@ export class Scene {
       g.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
       this.shake = Math.max(0, this.shake - dt * 2.5);
     }
+    if (this.impactAge >= 0) this.impactAge += dt;
+    if (this.departAge >= 0) this.departAge = this.departAge + dt > 3 ? -1 : this.departAge + dt;
+    const impact = impactChute(this.impactAge);
+    if (impact.zoom !== 1 && !this.reduit) {
+      const pp = this.proj(p.x, Math.max(0, p.y) + 1, p.z);
+      if (pp) {
+        g.translate(pp.x, pp.y);
+        g.scale(impact.zoom, impact.zoom);
+        g.translate(-pp.x, -pp.y);
+      }
+    }
 
     // Ciel, avec fondu entre quartiers.
     const ox = -this.camX * 4 * this.dpr;
@@ -198,8 +216,16 @@ export class Scene {
     this.particles.update(dt);
     this.particles.draw(g);
     this.drawBrume(run);
-    if (run.fugueT > 0) this.drawSpeedLines(run.fugueT);
+    const vit = this.reduit && run.fugueT <= 0 ? 0 : intensiteVitesse(run.over ? PHYS.speedMin : run.speed, run.fugueT, this.departAge);
+    if (vit > 0.01 && !run.over) this.drawSpeedLines(vit, run.fugueT > 0);
     this.drawVignette();
+    if (impact.gris > 0) {
+      g.globalCompositeOperation = 'saturation';
+      g.fillStyle = `rgba(128,128,128,${impact.gris.toFixed(2)})`;
+      g.fillRect(-40, -40, this.w + 80, this.h + 80);
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (impact.voile > 0) this.drawImpact(run, impact.voile);
     if (this.flash > 0) {
       g.fillStyle = `rgba(255,245,230,${Math.min(0.8, this.flash).toFixed(2)})`;
       g.fillRect(-20, -20, this.w + 40, this.h + 40);
@@ -937,21 +963,59 @@ export class Scene {
     }
   }
 
-  private drawSpeedLines(t: number): void {
+  /** Choc de la chute : bords rouge de cire qui se resserrent, onde blanche autour du coureur. */
+  private drawImpact(run: Run, voile: number): void {
     const g = this.g;
-    const k = Math.min(1, t / 0.6);
-    g.strokeStyle = `rgba(255,236,180,${(0.35 * k).toFixed(2)})`;
-    g.lineWidth = 2 * this.dpr;
-    g.beginPath();
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2 + this.t * 0.5;
-      const r0 = this.w * (0.35 + ((i * 37) % 10) / 40);
-      const cx = this.w / 2;
-      const cy = this.horizon;
-      g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      g.lineTo(cx + Math.cos(a) * (r0 + this.w * 0.25), cy + Math.sin(a) * (r0 + this.w * 0.25));
+    const cx = this.w / 2;
+    const cy = this.h * 0.55;
+    const r = Math.hypot(this.w, this.h) * 0.62;
+    const grad = g.createRadialGradient(cx, cy, r * 0.25, cx, cy, r);
+    grad.addColorStop(0, 'rgba(120,10,30,0)');
+    grad.addColorStop(1, `rgba(120,10,30,${Math.min(0.9, voile * 2).toFixed(2)})`);
+    g.fillStyle = grad;
+    g.fillRect(-40, -40, this.w + 80, this.h + 80);
+    const p = run.player;
+    const pp = this.proj(p.x, Math.max(0, p.y) + 1, p.z + 0.3);
+    if (!pp) return;
+    const age = Math.max(0, this.impactAge);
+    if (age < 0.3) {
+      const k = age / 0.3;
+      g.strokeStyle = `rgba(255,248,235,${(0.9 * (1 - k)).toFixed(2)})`;
+      g.lineWidth = (10 - 8 * k) * this.dpr;
+      g.beginPath();
+      g.arc(pp.x, pp.y, (30 + 160 * k) * this.dpr, 0, Math.PI * 2);
+      g.stroke();
     }
-    g.stroke();
+  }
+
+  /**
+   * Traits de vitesse qui filent depuis l'horizon vers les bords. `k` (0 à 1) règle leur nombre, leur
+   * longueur et leur éclat ; jamais devant le coureur (le bas de l'écran reste dégagé).
+   */
+  private drawSpeedLines(k: number, fugue: boolean): void {
+    const g = this.g;
+    const n = Math.round(10 + 22 * k);
+    const cx = this.w / 2;
+    const cy = this.horizon;
+    g.lineCap = 'round';
+    g.lineWidth = (fugue ? 3 : 2.2) * this.dpr;
+    const teinte = fugue ? '255,226,150' : '255,246,228';
+    for (let i = 0; i < n; i++) {
+      // Angle fixe par trait, hors du cône sous l'horizon où court le messager.
+      let a = ((hash(`vl-${i}`) % 1000) / 1000) * Math.PI * 2;
+      const bas = Math.abs(a - Math.PI / 2);
+      if (bas < 0.75) a = Math.PI / 2 + Math.sign(a - Math.PI / 2 || 1) * (0.75 + bas * 0.4);
+      const ph = (this.t * (0.9 + 1.8 * k) + i * 0.37) % 1;
+      const r0 = this.w * (0.28 + ph * 0.62);
+      const len = this.w * (0.08 + 0.26 * k) * (0.5 + ph);
+      const alpha = (fugue ? 0.5 : 0.42) * Math.sqrt(k) * Math.sin(Math.PI * ph);
+      if (alpha < 0.01) continue;
+      g.strokeStyle = `rgba(${teinte},${alpha.toFixed(3)})`;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      g.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len));
+      g.stroke();
+    }
   }
 
   private drawVignette(): void {
@@ -978,7 +1042,7 @@ export class Scene {
     return p ? { x: p.x / this.dpr, y: p.y / this.dpr, s: p.s / this.dpr } : null;
   }
 
-  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie', x: number, y: number, z: number, couleur?: string): void {
+  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie' | 'depart', x: number, y: number, z: number, couleur?: string): void {
     const p = this.proj(x, y, z);
     if (!p) return;
     const d = this.dpr;
@@ -994,6 +1058,10 @@ export class Scene {
         return;
       case 'bonus':
         this.particles.emit('etincelle', p.x, p.y, 14, { color: couleur ?? '#ffffff', speed: 200 * d, size: 9 * d, life: 0.6 });
+        return;
+      case 'depart':
+        this.particles.emit('point', p.x, p.y, 26, { color: 'rgba(240,232,250,0.85)', speed: 240 * d, size: 0.14 * p.s, life: 0.7, up: 70 * d, spread: 1.1 * p.s });
+        this.particles.emit('etincelle', p.x, p.y - 0.6 * p.s, 8, { color: '#ffe3a0', speed: 140 * d, size: 7 * d, life: 0.5, up: 60 * d });
         return;
       case 'parapluie':
         this.particles.emit('eclat', p.x, p.y, 10, { color: '#e8463c', speed: 220 * d, size: 0.2 * p.s, life: 0.6, gravity: 600 * d });
