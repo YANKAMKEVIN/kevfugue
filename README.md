@@ -22,6 +22,16 @@ Le jeu suit une grille de qualité tirée des jeux mobiles les plus télécharg�
 - **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Rejouer » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Rejouer » est utilisable tout de suite.
 - **Lisibilité** : toutes les cibles font au moins 44 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, cadenas, niveau en chiffres) ; or, menthe et rouge de cire restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
 
+## Sensations de course (1.4.0)
+
+- **Les plumes volent jusqu'au compteur** : chaque plume ramassée jaillit du messager en arc, file vers le compteur, et le compteur sursaute à son arrivée. Il compte les plumes une fois posées.
+- **Traits de vitesse** : de fins traits filent de l'horizon vers les bords. Ils sont légers au départ, grandissent avec la vitesse, fouettent à chaque départ et à chaque relance, et deviennent dorés en Fugue. Ils ne passent jamais devant le coureur.
+- **Séries de frôlements** : les frôlements rapprochés s'enchaînent (« Frôlé ×2 », « Audacieux ×3 », « Casse-cou ×5 », « Intouchable ×8 »). Le mot grossit avec la série, et le téléphone vibre un peu plus fort.
+- **Chute figée** : au choc, l'image se fige 0,6 s. Elle zoome sur le messager, une onde blanche part de lui, les bords rougissent et les couleurs s'éteignent. Le bilan s'ouvre ensuite. Le bouton retour reste actif pendant ce temps.
+- En mouvement réduit, il n'y a ni zoom ni arrêt sur image, et les plumes comptent tout de suite. Les vibrations passent toutes par le réglage. La logique est dans `src/render/juice.ts`, avec ses tests.
+
+![Avant / après](docs/captures/sensations-avant-apres.webp)
+
 ## Contenu
 
 - **4 quartiers** qui se succèdent tous les 1 200 m, chacun avec son heure du jour, son ciel peint et sa musique : les Toits d'Ardoise (crépuscule), le Marché des Lanternes (nuit de fête), le Quartier des Horloges (heure bleue), les Serres Suspendues (aube).
