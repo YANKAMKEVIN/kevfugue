@@ -1,0 +1,491 @@
+/*
+ * HUD de course, dans la même papeterie : bordereau du score, étiquette des plumes, bande d'élan
+ * « par avion », sceau de la Fugue, télégrammes. Rien ici n'anime autre chose que transform et opacity.
+ */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  padding: calc(10px + var(--safe-t)) 14px calc(14px + var(--safe-b));
+}
+
+[data-etat='course'] .hud,
+[data-etat='chute'] .hud,
+[data-etat='pause'] .hud,
+[data-etat='relance'] .hud {
+  display: block;
+}
+
+.hud button {
+  pointer-events: auto;
+}
+
+.hud-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+/* Bordereau du score : papier opaque, lisible sur tous les ciels, de la nuit à l'aube. */
+.hud-left {
+  /* Baloo 2 a une grande hampe : 11 px de papier au-dessus, pour que tout le chiffre repose dessus. */
+  padding: 11px 14px 4px 17px;
+  background: var(--avion) 0 0 / 7px 100% no-repeat, var(--papier);
+  color: var(--violet);
+  clip-path: var(--coins);
+  transform: rotate(-2deg);
+  transform-origin: 0 0;
+}
+
+.hud-score {
+  font-weight: 800;
+  font-size: 2.1rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 1px;
+}
+
+.hud-dist {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--encre-2);
+}
+
+/* Le multiplicateur, tamponné à la cire. */
+.hud-mult {
+  padding: 0 0.4em;
+  border: 1.5px solid var(--cire);
+  border-radius: 3px;
+  color: var(--cire);
+  font-weight: 800;
+  font-size: 0.85rem;
+  line-height: 1.8;
+  transform: rotate(-3deg);
+}
+
+.hud-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.hud-powers {
+  position: absolute;
+  left: 14px;
+  top: calc(96px + var(--safe-t));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pw {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: none;
+}
+
+.pw.on {
+  display: block;
+  animation: entree 0.25s ease both;
+}
+
+.pw.fin {
+  animation: clignote 0.25s steps(2) infinite;
+}
+
+@keyframes clignote {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.pw svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.pw canvas {
+  position: absolute;
+  inset: 7px;
+  width: 32px;
+  height: 32px;
+}
+
+.ring-bg {
+  fill: var(--papier);
+  stroke: var(--papier-2);
+  stroke-width: 4;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--corail);
+  stroke-width: 4;
+}
+
+.hud-bottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: calc(14px + var(--safe-b));
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.elan {
+  flex: 1;
+  min-width: 0;
+}
+
+.elan-label {
+  display: inline-block;
+  padding: 0.05em 0.7em 0 0.55em;
+  border-radius: 3px 3px 0 0;
+  background: var(--pastille);
+  font-family: var(--titre);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  color: var(--papier);
+}
+
+/* La bande d'élan se remplit du liseré « par avion » ; elle glisse, elle ne s'étire pas. */
+.elan-bar {
+  height: 16px;
+  border: 2px solid var(--papier);
+  border-radius: 0 3px 3px 3px;
+  background: var(--pastille);
+  overflow: hidden;
+}
+
+.elan-fill {
+  width: 100%;
+  height: 100%;
+  transform: translateX(-100%);
+  background: repeating-linear-gradient(-45deg, var(--corail) 0 8px, var(--papier) 8px 12px, #7b68c4 12px 20px, var(--papier) 20px 24px);
+  transition: transform 0.15s;
+}
+
+.hud.en-fugue .elan-bar {
+  border-color: var(--abricot);
+}
+
+/* Le sceau de la Fugue : empreinte en creux tant que l'élan manque, cire vive quand il est plein. */
+.fugue-btn {
+  flex: none;
+  width: 78px;
+  height: 78px;
+  border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%;
+  border: 2px dashed rgba(244, 241, 222, 0.5);
+  background: var(--pastille);
+  color: rgba(244, 241, 222, 0.82);
+  font-family: var(--titre);
+  font-size: 1.45rem;
+  line-height: 1;
+  transform: rotate(-8deg);
+}
+
+.fugue-btn.pret {
+  border: 0;
+  color: var(--nuit);
+  background: radial-gradient(circle at 36% 30%, #ff9a8c, var(--corail) 58%, #ea554e);
+  box-shadow: inset 0 0 0 6px rgba(168, 42, 38, 0.22), inset 0 -4px 6px rgba(120, 20, 20, 0.35), 0 0 0 5px rgba(244, 241, 222, 0.3), 0 6px 14px rgba(12, 6, 30, 0.55);
+  animation: sceau-bat 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes sceau-bat {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(-5deg) scale(1.08);
+  }
+}
+
+/* ----- Télégrammes : ce que la course annonce ----- */
+
+.toasts {
+  position: absolute;
+  top: calc(110px + var(--safe-t));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.toast {
+  max-width: 90%;
+  padding: 0.3em 1em 0.25em;
+  border-radius: 3px;
+  background: var(--pastille);
+  font-weight: 800;
+  text-align: center;
+  animation: entree 0.25s ease both;
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.toast.sort {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* Mission accomplie : un récépissé tamponné. */
+.toast.mission {
+  color: var(--cire);
+  background: var(--papier);
+  border: 2px solid var(--cire);
+  transform: rotate(-1.5deg);
+}
+
+.toast.bonus,
+.toast.elan {
+  color: var(--nuit);
+  background: var(--abricot);
+}
+
+.toast.brume {
+  color: var(--papier);
+  background: var(--violet);
+  border: 1.5px dashed var(--lavande);
+}
+
+.toast.esquive {
+  padding: 0 0.6em 0 0.5em;
+  font-family: var(--titre);
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: var(--abricot);
+  animation: frole-in 0.32s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.toast.esquive.serie-1 {
+  font-size: 1.8rem;
+}
+
+.toast.esquive.serie-2 {
+  font-size: 2rem;
+  color: var(--papier);
+  border-bottom: 3px solid var(--corail);
+}
+
+.toast.esquive.serie-3 {
+  font-size: 2.2rem;
+  color: var(--nuit);
+  background: var(--corail);
+}
+
+@keyframes frole-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Entrée dans un quartier : bandeau de nuit, nom à la plume. */
+.banner {
+  position: absolute;
+  top: 24%;
+  left: 0;
+  right: 0;
+  padding: 10px 12px 12px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(28, 20, 56, 0) 0, var(--pastille) 14%, var(--pastille) 86%, rgba(28, 20, 56, 0) 100%);
+}
+
+.banner.on {
+  animation: banniere 3.2s ease both;
+}
+
+@keyframes banniere {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  12%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.banner-sous {
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  color: var(--abricot);
+}
+
+.banner-titre {
+  font-family: var(--titre);
+  font-size: clamp(2.2rem, 10vw, 3.2rem);
+  line-height: 1.2;
+}
+
+/* Consigne en jouant : un geste et un télégramme. */
+.hint {
+  position: absolute;
+  bottom: calc(124px + var(--safe-b));
+  left: 0;
+  right: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.hint.on {
+  display: flex;
+}
+
+.geste {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(244, 241, 222, 0.92);
+  border: 6px solid rgba(244, 241, 222, 0.3);
+  background-clip: padding-box;
+}
+
+.geste.haut {
+  animation: g-haut 1.1s ease-in-out infinite;
+}
+
+.geste.bas {
+  animation: g-bas 1.1s ease-in-out infinite;
+}
+
+.geste.droite {
+  animation: g-cote 1.1s ease-in-out infinite;
+}
+
+.geste.gauche {
+  animation: g-cote 1.1s ease-in-out infinite reverse;
+}
+
+@keyframes g-haut {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px);
+    opacity: 0;
+  }
+}
+
+@keyframes g-bas {
+  0% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+
+@keyframes g-cote {
+  0% {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+/* Avis au joueur (sauvegarde restaurée) : un papier glissé sous la porte. */
+.notice {
+  position: absolute;
+  top: calc(70px + var(--safe-t));
+  left: 50%;
+  z-index: 5;
+  max-width: 90%;
+  padding: 10px 16px;
+  border-left: 5px solid var(--corail);
+  border-radius: 3px;
+  background: var(--papier);
+  color: var(--encre);
+  font-weight: 800;
+  text-align: center;
+  transform: translateX(-50%);
+  transition: opacity 0.5s;
+}
+
+.notice.sort {
+  opacity: 0;
+}
+
+/* ----- Sensations de course : plumes qui volent au compteur ----- */
+.plume-vol {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 5;
+  will-change: transform;
+}
+
+.plume-vol .ico {
+  width: 100%;
+  height: 100%;
+}
+
+.chip-plumes.pop {
+  animation: plume-pop 0.32s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes plume-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

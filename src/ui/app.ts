@@ -18,6 +18,7 @@ import { Hud } from './hud';
 import { Controls } from './input';
 import type { ActionRetour } from '../native/retour';
 import { ecranRelance, ecranResultats } from './fin';
+import { pli } from './poste';
 import { ecranBoutique, ecranDefi, ecranMissions, ecranReglages, ecranTitre, type Ctx } from './screens';
 
 type Etat = 'titre' | 'course' | 'chute' | 'pause' | 'relance' | 'resultats';
@@ -180,8 +181,8 @@ export class App implements Ctx {
         h('h2', {}, 'Pause'),
         h('div', { class: 'pause-stats' }, `${fmt(this.run.stats.score)} points · ${fmt(this.run.stats.distance)} m`),
         h('div', { class: 'boutons colonne' },
-          h('button', { class: 'btn btn-principal', 'data-action': 'reprendre', onclick: () => this.togglePause() }, h('span', { class: 'btn-titre' }, 'Reprendre')),
-          h('button', { class: 'btn btn-secondaire', 'data-action': 'abandonner', onclick: () => this.finir() }, 'Terminer la course'),
+          pli('Reprendre', null, { 'data-action': 'reprendre' }, () => this.togglePause()),
+          h('button', { class: 'btn btn-secondaire', 'data-action': 'abandonner', onclick: () => this.finir() }, 'Finir la tournée'),
         ),
       ),
     );

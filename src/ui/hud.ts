@@ -35,7 +35,7 @@ export class Hud {
     this.plumes = h('span', {}, '0');
     this.mult = h('div', { class: 'hud-mult' }, '×1');
     this.elanFill = h('div', { class: 'elan-fill' });
-    this.fugueBtn = h('button', { class: 'fugue-btn', 'aria-label': 'Déclencher la Fugue', onclick: (e: Event) => { e.stopPropagation(); onFugue(); } }, h('span', {}, 'FUGUE'));
+    this.fugueBtn = h('button', { class: 'fugue-btn', 'aria-label': 'Déclencher la Fugue', onclick: (e: Event) => { e.stopPropagation(); onFugue(); } }, h('span', {}, 'Fugue'));
     this.toasts = h('div', { class: 'toasts' });
     this.banner = h('div', { class: 'banner' });
     this.hint = h('div', { class: 'hint' });
@@ -164,7 +164,8 @@ export class Hud {
     const e = Math.round(run.elan * 100);
     if (e !== this.last.elan) {
       this.last.elan = e;
-      this.elanFill.style.transform = `scaleX(${run.fugueT > 0 ? 0 : run.elan})`;
+      // La bande « par avion » glisse sans s'étirer : ses rayures gardent leur pas.
+      this.elanFill.style.transform = `translateX(${run.fugueT > 0 ? -100 : e - 100}%)`;
       this.fugueBtn.classList.toggle('pret', run.elan >= 1 && run.fugueT <= 0);
     }
     this.root.classList.toggle('en-fugue', run.fugueT > 0);

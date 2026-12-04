@@ -17,12 +17,38 @@ const pose = (nom: string, fond: Rgb): Rgb => {
   return [1, 2, 3].map((i, k) => Number(m[i]) * a + fond[k]! * (1 - a)) as Rgb;
 };
 const BLANC: Rgb = [255, 255, 255];
-const ENCRE_BOUTON = hex('#3a1608');
+const papier = lire('styles/papier.css');
+const hud = lire('styles/hud.css');
+/** Toutes les couleurs opaques d'une règle CSS (dégradés compris). */
+const couleurs = (feuille: string, selecteur: string): Rgb[] => {
+  const regle = feuille.match(new RegExp(`\\n${selecteur.replace(/[.]/g, '\\.')} \\{[^}]*\\}`))?.[0] ?? '';
+  const fonds = regle.match(/background[^;]*;/g)?.join(' ') ?? '';
+  return [...(fonds.match(/#[0-9a-f]{6}/gi) ?? []).map(hex), ...(fonds.match(/var\(--([a-z0-9-]+)\)/g) ?? []).filter((v) => !/grain|avion/.test(v)).map((v) => jeton(v.slice(6, -1)))];
+};
 
 describe('palette : lisibilité', () => {
-  it('les textes tiennent 4,5:1 sur les fonds de nuit', () => {
-    for (const fond of ['nuit', 'nuit-2', 'encre'] as const) {
-      for (const texte of ['creme', 'creme-2', 'or', 'or-2', 'menthe'] as const) {
+  it('la palette de la planche est bien celle du jeu', () => {
+    expect(jeton('violet')).toEqual(hex('#3A2A6B'));
+    expect(jeton('abricot')).toEqual(hex('#F7B267'));
+    expect(jeton('corail')).toEqual(hex('#F25C54'));
+    expect(jeton('papier')).toEqual(hex('#F4F1DE'));
+  });
+
+  it('les encres tiennent 4,5:1 sur le papier, même ombré', () => {
+    for (const fond of ['papier', 'papier-2'] as const) {
+      for (const texte of ['violet', 'encre', 'encre-2', 'cire'] as const) {
+        expect(contrast(jeton(texte), jeton(fond)), `${texte} sur ${fond}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // Le pied de la feuille des panneaux est son point le plus sombre.
+    for (const fond of couleurs(papier, '.panneau')) {
+      for (const texte of ['violet', 'encre', 'encre-2', 'cire'] as const) expect(contrast(jeton(texte), fond), `${texte} sur la feuille`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('les textes clairs tiennent 4,5:1 sur la nuit et sur le violet', () => {
+    for (const fond of ['nuit', 'violet'] as const) {
+      for (const texte of ['papier', 'abricot', 'lavande'] as const) {
         expect(contrast(jeton(texte), jeton(fond)), `${texte} sur ${fond}`).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -30,54 +56,51 @@ describe('palette : lisibilité', () => {
 
   it('la pastille garde les textes lisibles même posée sur du blanc pur (lune, aube)', () => {
     const fond = pose('pastille', BLANC);
-    for (const texte of ['creme', 'creme-2', 'or'] as const) {
+    for (const texte of ['papier', 'abricot'] as const) {
       expect(contrast(jeton(texte), fond), `${texte} sur pastille`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('le verre des panneaux aussi, sur le ciel le plus clair', () => {
-    const fond = pose('verre', BLANC);
-    for (const texte of ['creme', 'creme-2', 'or', 'or-2', 'menthe'] as const) {
-      expect(contrast(jeton(texte), fond), `${texte} sur verre`).toBeGreaterThanOrEqual(4.5);
+  it('le pli (bouton d\'action) : encre violette lisible sur tout son papier', () => {
+    const fonds = couleurs(papier, '.btn-principal');
+    expect(fonds.length).toBeGreaterThanOrEqual(2);
+    for (const c of fonds) {
+      expect(contrast(jeton('violet'), c), 'verbe sur le pli').toBeGreaterThanOrEqual(4.5);
+      expect(contrast(jeton('encre-2'), c), 'sous-titre sur le pli').toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('l\'encre brune du bouton d\'action tient sur tout son dégradé, et sur la menthe', () => {
-    const bouton = css.match(/\.btn-principal \{[^}]*background: linear-gradient\(([^;]+)\);/)?.[1] ?? '';
-    const arrets = bouton.match(/#[0-9a-f]{6}/gi) ?? [];
-    expect(arrets.length).toBe(3);
-    for (const c of arrets) expect(contrast(ENCRE_BOUTON, hex(c)), `encre sur ${c}`).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(hex('#1f3a2e'), jeton('menthe'))).toBeGreaterThanOrEqual(4.5);
-    // Le score en dégradé : son arrêt le plus sombre reste lisible sur la nuit.
-    expect(contrast(hex('#ff8a4c'), jeton('nuit-2'))).toBeGreaterThanOrEqual(4.5);
+  it('cire et abricot : seul un texte de nuit se lit dessus', () => {
+    // Sceau de la Fugue prêt, série « Intouchable », vignette de prix, annonce de bonus.
+    for (const c of couleurs(hud, '.fugue-btn.pret')) expect(contrast(jeton('nuit'), c), 'Fugue sur son sceau').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(jeton('nuit'), jeton('corail'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(jeton('nuit'), jeton('abricot'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(jeton('encre'), jeton('abricot'))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('fond de nuit et texte crème, jamais noir sur blanc', () => {
-    expect(css).not.toMatch(/--creme:\s*#fff(fff)?\b/i);
-    expect(css).not.toMatch(/--encre:\s*#000(000)?\b/i);
+  it('papier crème et encre violette, jamais noir sur blanc', () => {
+    expect(css).not.toMatch(/--papier:\s*#fff(fff)?\b/i);
+    expect(css).not.toMatch(/--(encre|nuit):\s*#000(000)?\b/i);
   });
 });
 
 describe('palette : daltonisme', () => {
   const VISIONS: Deficiency[] = ['protanopie', 'deutéranopie', 'tritanopie'];
 
-  it('or (en cours, à gagner), menthe (fait) et rouge de cire (sceau, alerte) restent distincts : ΔE ≥ 10', () => {
-    const paires: Array<[string, Rgb, string, Rgb]> = [
-      ['or', jeton('or'), 'menthe', jeton('menthe')],
-      ['or', jeton('or'), 'rose', jeton('rose')],
-      ['menthe', jeton('menthe'), 'rose', jeton('rose')],
-      ['corail', jeton('corail'), 'menthe', jeton('menthe')],
-      ['or', jeton('or'), 'nuit', jeton('nuit')],
-      ['menthe', jeton('menthe'), 'nuit', jeton('nuit')],
+  it('abricot (à gagner), cire (fait, sceau, alerte) et violet (encre, en cours) restent distincts : ΔE ≥ 10', () => {
+    const noms = ['abricot', 'corail', 'cire', 'violet', 'papier', 'nuit'] as const;
+    const paires: Array<[string, string]> = [
+      ['abricot', 'corail'], ['abricot', 'cire'], ['abricot', 'violet'], ['abricot', 'papier'], ['abricot', 'nuit'],
+      ['corail', 'violet'], ['corail', 'papier'], ['corail', 'nuit'], ['cire', 'violet'], ['cire', 'papier'], ['violet', 'papier'],
     ];
+    expect(new Set(paires.flat()).size).toBe(noms.length);
     for (const d of VISIONS) {
-      for (const [na, a, nb, b] of paires) expect(deltaE(simulate(a, d), simulate(b, d)), `${na} / ${nb} en ${d}`).toBeGreaterThanOrEqual(10);
+      for (const [a, b] of paires) expect(deltaE(simulate(jeton(a), d), simulate(jeton(b), d)), `${a} / ${b} en ${d}`).toBeGreaterThanOrEqual(10);
     }
   });
 
-  it('un cran d\'amélioration acquis se distingue d\'un cran vide', () => {
-    const vide = BLANC.map((v, k) => v * 0.15 + jeton('nuit-2')[k]! * 0.85) as Rgb;
-    for (const d of VISIONS) expect(deltaE(simulate(jeton('or'), d), simulate(vide, d)), d).toBeGreaterThanOrEqual(10);
+  it('un cran d\'amélioration ciré se distingue d\'une case vide', () => {
+    for (const d of VISIONS) expect(deltaE(simulate(jeton('corail'), d), simulate(jeton('papier'), d)), d).toBeGreaterThanOrEqual(10);
   });
 });
 
@@ -85,8 +108,9 @@ describe('jamais la couleur seule', () => {
   const ecrans = lire('ui/screens.ts');
   const fin = lire('ui/fin.ts');
 
-  it('mission faite : une coche en plus de la menthe', () => {
+  it('mission faite : une coche et le tampon « Livré », en plus de la cire', () => {
     expect(ecrans).toContain("m.faite ? icone('coche') : ''");
+    expect(ecrans).toContain("m.faite ? tampon('Livré') : null");
   });
 
   it('achat hors de portée : un cadenas en plus de la teinte éteinte', () => {
@@ -105,9 +129,9 @@ describe('jamais la couleur seule', () => {
   });
 
   it('une seule couleur d\'action : le menu de l\'accueil n\'a ni dégradé ni halo', () => {
-    const tuile = css.match(/\n\.tuile \{[^}]*\}/)?.[0] ?? '';
+    const tuile = lire('styles/titre.css').match(/\n\.tuile \{[^}]*\}/)?.[0] ?? '';
     expect(tuile).not.toBe('');
     expect(tuile).not.toMatch(/gradient|box-shadow|animation/);
-    expect(css).not.toContain('.tuile.pulse');
+    expect(lire('styles/titre.css')).not.toContain('.tuile.pulse');
   });
 });

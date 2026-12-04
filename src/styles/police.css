@@ -1,0 +1,8 @@
+/* Yellowtail (Astigmatic, licence Apache 2.0 : voir src/fonts/yellowtail/LICENSE.txt), embarquée : le jeu tourne hors ligne. */
+@font-face {
+  font-family: 'Yellowtail';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/yellowtail/yellowtail-latin-400.woff2') format('woff2');
+}
