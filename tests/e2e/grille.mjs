@@ -4,7 +4,8 @@
  *   accueil à un seul gros bouton sous le pouce → un toucher avant de jouer → main fantôme qui ne
  *   prend aucun toucher, cible éclairée, reste assombri, monde ralenti → premier geste en moins de
  *   10 s → la main s'efface et ne revient plus → chute qui dit pourquoi et se relance en un toucher →
- *   résultats en file, prochaine récompense en dernier → contrastes (4,5:1) et cibles (44 px) partout.
+ *   résultats en file, prochaine récompense en dernier → contrastes (4,5:1) et cibles (48 px) partout.
+ * L'habillage « sacoche de messager » est mesuré au passage : verbe « Livrer », pli, timbres, Yellowtail.
  * Les captures sont écrites dans captures-e2e/.
  */
 import { mkdirSync } from 'node:fs';
@@ -57,13 +58,15 @@ async function telephone(largeur, hauteur) {
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   };
 
-  /** Cibles d'au moins 44 px et textes à 4,5:1 au moins sur l'écran affiché. */
+  /** Cibles d'au moins 48 px, textes d'au moins 12 px et à 4,5:1 au moins sur l'écran affiché. */
   async function lisible(ecran, options) {
-    const petites = (await cibles(page)).filter((c) => c.w < 44 || c.h < 44);
-    verifier(petites.length === 0, `${ecran} : toutes les cibles font au moins 44 px${petites.length ? ` (trop petites : ${petites.map((c) => `${c.nom} ${c.w}×${c.h}`).join(', ')})` : ''}`);
+    const petites = (await cibles(page)).filter((c) => c.w < 48 || c.h < 48);
+    verifier(petites.length === 0, `${ecran} : toutes les cibles font au moins 48 px${petites.length ? ` (trop petites : ${petites.map((c) => `${c.nom} ${c.w}×${c.h}`).join(', ')})` : ''}`);
     const mesures = await contrastes(page, options);
     const faibles = mesures.filter((m) => m.ratio < 4.5 || m.pire < 4.5);
     const mini = Math.min(...mesures.map((m) => Math.min(m.ratio, m.pire)));
+    const menus = mesures.filter((m) => m.taille < 12);
+    verifier(menus.length === 0, `${ecran} : aucun texte sous 12 px${menus.length ? ` (${menus.map((m) => `« ${m.texte} » ${m.taille}`).join(', ')})` : ''}`);
     verifier(mesures.length > 0 && faibles.length === 0, `${ecran} : ${mesures.length} textes à 4,5:1 au moins (le plus faible : ${mini.toFixed(1)}:1)${faibles.length ? ` ; sous la barre : ${faibles.map((m) => `« ${m.texte} » ${m.ratio.toFixed(2)} / ${m.pire.toFixed(2)}`).join(', ')}` : ''}`);
   }
 
@@ -77,9 +80,41 @@ async function telephone(largeur, hauteur) {
   await capture('1_accueil');
   const b = await page.locator('[data-action=courir]').boundingBox();
   const centre = (b.y + b.height / 2) / hauteur;
-  verifier(b.width >= 240 && b.height >= 52, `bouton « Courir » : ${Math.round(b.width)} × ${Math.round(b.height)} px (au moins 240 × 52)`);
-  verifier(centre >= 0.72 && centre <= 0.79, `bouton « Courir » centré à ${(centre * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
-  verifier(Math.abs(b.x + b.width / 2 - largeur / 2) < 2, 'bouton « Courir » centré en largeur');
+  verifier(b.width >= 240 && b.height >= 52, `pli « Livrer » : ${Math.round(b.width)} × ${Math.round(b.height)} px (au moins 240 × 52)`);
+  verifier(centre >= 0.72 && centre <= 0.79, `pli « Livrer » centré à ${(centre * 100).toFixed(1)} % de la hauteur (entre 72 et 79 %)`);
+  verifier(Math.abs(b.x + b.width / 2 - largeur / 2) < 2, 'pli « Livrer » centré en largeur');
+  // ----- Habillage : la sacoche du messager -----
+  const habit = await jeu(async () => {
+    await document.fonts.ready;
+    const q = (s) => document.querySelector(s);
+    const verbe = q('[data-action=courir] .btn-titre');
+    const pliS = getComputedStyle(q('[data-action=courir]'));
+    const logo = q('.logo').getBoundingClientRect();
+    const timbre = getComputedStyle(q('.timbre-titre'));
+    return {
+      verbe: verbe.textContent,
+      police: getComputedStyle(verbe).fontFamily,
+      chargee: document.fonts.check('32px Yellowtail') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Yellowtail' && f.status === 'loaded'),
+      titre: q('.logo-fugue').textContent,
+      policeTitre: getComputedStyle(q('.logo-fugue')).fontFamily,
+      rayon: parseFloat(pliS.borderTopLeftRadius),
+      avion: pliS.backgroundImage.includes('repeating-linear-gradient'),
+      sceau: !!q('[data-action=courir] .pli-sceau svg'),
+      dents: timbre.borderTopStyle,
+      centreLogo: (logo.left + logo.width / 2) / innerWidth,
+      logoDedans: logo.left >= 0 && logo.top >= 0,
+      tuiles: [...document.querySelectorAll('.tuile')].map((t) => getComputedStyle(t).borderTopStyle),
+      vent: getComputedStyle(q('.logo')).animationName,
+      distants: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => !n.startsWith(location.origin)),
+    };
+  });
+  verifier(habit.verbe === 'Livrer' && /Yellowtail/.test(habit.police), `le verbe du jeu est « ${habit.verbe} », écrit en Yellowtail`);
+  verifier(habit.chargee && habit.distants.length === 0, `Yellowtail est chargée depuis les fichiers du jeu, aucun appel distant${habit.distants.length ? ` (${habit.distants.join(', ')})` : ''}`);
+  verifier(habit.titre === 'Kevfugue' && /Yellowtail/.test(habit.policeTitre) && habit.dents === 'dotted', 'le titre est un timbre dentelé, lettré en Yellowtail');
+  verifier(habit.centreLogo < 0.46 && habit.logoDedans, `le timbre est posé à gauche, pas en affiche centrée (centre à ${(habit.centreLogo * 100).toFixed(0)} % de la largeur)`);
+  verifier(habit.rayon <= 4 && habit.avion && habit.sceau, `le bouton d'action est un pli : angles vifs (${habit.rayon} px), liseré « par avion », sceau de cire`);
+  verifier(habit.tuiles.length === 3 && habit.tuiles.every((t) => t === 'dotted'), 'les trois entrées du menu sont des timbres dentelés');
+  verifier(habit.vent === 'vent', 'le timbre du titre bat au vent (mouvement signature)');
   const boutons = await page.locator('.couche button').evaluateAll((els) => els.map((e) => ({ principal: e.classList.contains('btn-principal'), degrade: getComputedStyle(e).backgroundImage !== 'none', ombre: getComputedStyle(e).boxShadow !== 'none' })));
   verifier(boutons.filter((x) => x.principal).length === 1, `un seul gros bouton à l'accueil (${boutons.length - 1} entrées discrètes autour)`);
   verifier(boutons.filter((x) => !x.principal).every((x) => !x.degrade && !x.ombre), 'une seule couleur d\'action : les autres entrées n\'ont ni dégradé ni relief');
@@ -161,7 +196,7 @@ async function telephone(largeur, hauteur) {
   const premier = (Date.now() - depart) / 1000;
   const fait = await jeu(() => { const s = window.__kevfugue.run.stats; return s.sauts + s.glissades + s.couloirs; });
   verifier(fait >= 1, 'le glissement fait à travers la main est bien joué');
-  verifier(Date.now() - t0 < 60000 && premier < 10, `premier geste ${premier.toFixed(1)} s après le toucher de « Courir » (moins de 10 s)`);
+  verifier(Date.now() - t0 < 60000 && premier < 10, `premier geste ${premier.toFixed(1)} s après le toucher de « Livrer » (moins de 10 s)`);
   await page.waitForFunction(() => !window.__kevfugue.mainFantome, null, { timeout: 3000 }).catch(() => {});
   await pause(400);
   verifier(!(await main.isVisible()) && !(await jeu(() => window.__kevfugue.mainFantome)), 'la main s\'efface dès le premier geste');
@@ -198,12 +233,12 @@ async function telephone(largeur, hauteur) {
   await pause(200);
   verifier((await etat()) === 'course', 'avec un sceau : on repart en un toucher');
   verifier(!(await jeu(() => window.__kevfugue.mainFantome)), 'la main ne revient pas après la relance');
-  // Sans sceau : « Rejouer » relance aussitôt une course, la précédente est comptée.
+  // Sans sceau : « Nouvelle tournée » relance aussitôt une course, la précédente est comptée.
   await jeu(() => { const a = window.__kevfugue; a.profile.sceaux = 0; a.timeScale = 4; });
   await page.waitForFunction(() => window.__kevfugue.etatCourant === 'relance', null, { timeout: 90000 });
   await jeu(() => { window.__kevfugue.timeScale = 1; });
   await pause(400);
-  verifier((await page.locator('[data-action=relancer]').count()) === 0 && (await page.locator('.relance .btn-principal').count()) === 1, 'sans sceau : le bouton d\'action devient « Rejouer »');
+  verifier((await page.locator('[data-action=relancer]').count()) === 0 && (await page.locator('.relance .btn-principal').count()) === 1, 'sans sceau : le pli devient « Nouvelle tournée »');
   await lisible('chute sans sceau', { ignorer: '.hud' });
   await toucher('[data-action=rejouer-vite]');
   await pause(300);
@@ -222,7 +257,7 @@ async function telephone(largeur, hauteur) {
   verifier(file.at(-1).classe.includes('res-suite'), 'la prochaine récompense arrive en dernier');
   verifier(file.every((f) => f.duree >= 0.3 && f.duree <= 0.45), `chaque bloc rebondit en ${file[0].duree * 1000} ms (entre 300 et 450)`);
   const rejouer = await page.locator('[data-action=rejouer]').boundingBox();
-  verifier(rejouer.width >= 240 && rejouer.height >= 52 && rejouer.y + rejouer.height <= hauteur, `« Rejouer » utilisable tout de suite, entier à l'écran (${Math.round(rejouer.width)} × ${Math.round(rejouer.height)} px)`);
+  verifier(rejouer.width >= 240 && rejouer.height >= 52 && rejouer.y + rejouer.height <= hauteur, `« Nouvelle tournée » utilisable tout de suite, entier à l'écran (${Math.round(rejouer.width)} × ${Math.round(rejouer.height)} px)`);
   await pause(file.length * 300 + 500);
   await capture('5_resultats');
   const res = await jeu(() => ({
