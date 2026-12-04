@@ -3,6 +3,7 @@ import { multiplier, type RunReport } from '../core/profile';
 import { echec, estVictoire, phrasePerformance, prochaineRecompense, titreFin } from '../core/praise';
 import type { Run, RunStats } from '../core/run';
 import { fmt, h, icone } from './dom';
+import { pli, VERBE_ENCORE } from './poste';
 import { listeMissions, type Ctx } from './screens';
 
 export interface ActionsRelance {
@@ -23,8 +24,8 @@ export function ecranRelance(ctx: Ctx, run: Run, a: ActionsRelance): HTMLElement
       peut ? h('div', { class: 'compte' }) : h('p', { class: 'note' }, 'Plus de sceau de cire pour repartir d\'ici : les missions et le défi du jour en donnent.'),
       h('div', { class: 'boutons colonne' },
         peut
-          ? h('button', { class: 'btn btn-principal', 'data-action': 'relancer', onclick: () => a.relancer() }, h('span', { class: 'btn-titre' }, 'Repartir'), h('span', { class: 'btn-sous' }, icone('sceau', 'ico mini'), `${cout} sceau${cout > 1 ? 'x' : ''}`))
-          : h('button', { class: 'btn btn-principal', 'data-action': 'rejouer-vite', onclick: () => a.rejouer() }, h('span', { class: 'btn-titre' }, 'Rejouer')),
+          ? pli('Repartir', [icone('sceau', 'ico mini'), `${cout} sceau${cout > 1 ? 'x' : ''}`], { 'data-action': 'relancer' }, () => a.relancer())
+          : pli(VERBE_ENCORE, null, { 'data-action': 'rejouer-vite' }, () => a.rejouer()),
         h('button', { class: 'btn btn-secondaire', 'data-action': 'terminer', onclick: () => a.terminer() }, 'Voir le résultat'),
       ),
     ),
@@ -49,7 +50,7 @@ export function ecranResultats(ctx: Ctx, stats: RunStats, rep: RunReport, daily:
         h('h2', { class: 'res-titre' }, titreFin(rep, p.totaux.courses)),
       )),
       file(i++, h('div', { class: 'res-marque' },
-        rep.nouveauRecord ? h('div', { class: 'record-badge' }, icone('couronne', 'ico mini'), 'Nouveau record !') : null,
+        rep.nouveauRecord ? h('div', { class: 'record-badge tampon' }, icone('couronne', 'ico mini'), 'Nouveau record !') : null,
         h('div', { class: 'res-score', 'data-score': rep.score }, fmt(rep.score)),
       )),
       file(i++, h('p', { class: 'res-phrase' }, phrasePerformance(stats, rep))),
@@ -66,7 +67,7 @@ export function ecranResultats(ctx: Ctx, stats: RunStats, rep: RunReport, daily:
       )),
       file(i++, h('p', { class: 'res-suite' }, icone('cible', 'ico mini'), h('span', {}, prochaineRecompense(p, rep)))),
       h('div', { class: 'boutons colonne' },
-        h('button', { class: 'btn btn-principal', 'data-action': 'rejouer', onclick: onRejouer }, h('span', { class: 'btn-titre' }, 'Rejouer')),
+        pli(VERBE_ENCORE, null, { 'data-action': 'rejouer' }, onRejouer),
         h('button', { class: 'btn btn-discret', 'data-action': 'accueil', onclick: () => { ctx.clic(); ctx.ouvrir('titre'); } }, 'Accueil'),
       ),
     ),

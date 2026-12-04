@@ -1,8 +1,11 @@
 import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/baloo-2/latin-800.css';
-import '@fontsource/fraunces/latin-700-italic.css';
-import '@fontsource/fraunces/latin-900-italic.css';
+import './styles/police.css';
 import './styles.css';
+import './styles/papier.css';
+import './styles/titre.css';
+import './styles/menus.css';
+import './styles/hud.css';
 import './styles/guide.css';
 import './styles/fin.css';
 import { App } from './ui/app';

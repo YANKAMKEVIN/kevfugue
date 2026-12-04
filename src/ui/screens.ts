@@ -7,6 +7,7 @@ import type { RunStats } from '../core/run';
 import { drawPortrait } from '../render/runner';
 import { drawPowerIcon } from '../render/sprites';
 import { fmt, h, icone } from './dom';
+import { pli, tampon, timbreTitre, VERBE } from './poste';
 
 /** Ce dont les écrans ont besoin de l'application. */
 export interface Ctx {
@@ -57,15 +58,6 @@ function boutonPrix(plumes: number, prix: number, attrs: Record<string, string>,
     tropCher ? icone('cadenas', 'ico mini') : null, icone('plume', 'ico mini'), fmt(prix));
 }
 
-export function logo(): HTMLElement {
-  return h('div', { class: 'logo' },
-    h('div', { class: 'logo-kev' }, 'KEV'),
-    h('div', { class: 'logo-fugue' }, 'FUGUE'),
-    h('div', { class: 'logo-plume', html: '<svg viewBox="0 0 120 40" aria-hidden="true"><path d="M4 30 C40 34 80 22 116 6 C96 22 70 32 40 34 C28 35 14 34 4 30z" fill="url(#lg)"/><path d="M8 30 C44 30 82 18 112 8" stroke="#8a4a14" stroke-width="1.5" fill="none"/><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#e08a1e"/><stop offset=".6" stop-color="#ffd25a"/><stop offset="1" stop-color="#fff6c8"/></linearGradient></defs></svg>' }),
-    h('div', { class: 'logo-sous' }, 'la Course des toits'),
-  );
-}
-
 export function ecranTitre(ctx: Ctx): HTMLElement {
   const p = ctx.profile;
   const perso = characterById(p.selected);
@@ -75,16 +67,17 @@ export function ecranTitre(ctx: Ctx): HTMLElement {
       h('div', { class: 'bourse' }, h('span', { class: 'chip' }, icone('plume'), fmt(p.plumes)), h('span', { class: 'chip' }, icone('sceau'), String(p.sceaux))),
       h('button', { class: 'icon-btn', 'aria-label': 'Réglages', 'data-action': 'reglages', onclick: () => { ctx.clic(); ctx.ouvrir('reglages'); } }, icone('reglages')),
     ),
-    logo(),
-    h('div', { class: 'record' }, p.meilleurScore > 0 ? h('span', {}, icone('couronne', 'ico mini'), `Record ${fmt(p.meilleurScore)}`) : h('span', {}, 'Ombrelune attend son messager')),
+    timbreTitre(),
+    // Étiquette de recommandé : le « R » du record.
+    h('div', { class: `record ${p.meilleurScore > 0 ? 'recommande' : ''}` }, p.meilleurScore > 0 ? h('b', { class: 'record-r', 'aria-hidden': 'true' }, 'R') : null, h('span', {}, p.meilleurScore > 0 ? `Record ${fmt(p.meilleurScore)}` : 'Ombrelune attend son messager')),
     // Un seul gros bouton, sous le pouce ; le reste du menu se fait discret, tout en bas.
     h('div', { class: 'titre-action' },
-      h('button', { class: 'btn btn-principal', 'data-action': 'courir', onclick: () => ctx.courir() }, h('span', { class: 'btn-titre' }, 'Courir'), h('span', { class: 'btn-sous' }, `avec ${perso.nom}`)),
+      pli(VERBE, [`avec ${perso.nom}`], { 'data-action': 'courir' }, () => ctx.courir()),
     ),
     h('nav', { class: 'titre-menu', 'aria-label': 'Menu' },
-      h('button', { class: 'tuile', 'data-action': 'missions', onclick: () => { ctx.clic(); ctx.ouvrir('missions'); } }, icone('cible'), h('b', {}, 'Missions'), h('small', {}, `score ×${multiplier(p)}`)),
-      h('button', { class: 'tuile', 'data-action': 'boutique', onclick: () => { ctx.clic(); ctx.ouvrir('boutique'); } }, icone('personnage'), h('b', {}, 'Messagers'), h('small', {}, `${p.owned.length} sur ${CHARACTERS.length}`)),
-      h('button', { class: 'tuile', 'data-action': 'defi', onclick: () => { ctx.clic(); ctx.ouvrir('defi'); } }, icone(defiFait ? 'coche' : 'calendrier'), h('b', {}, 'Défi'), h('small', {}, defiFait ? 'réussi' : 'du jour')),
+      h('button', { class: 'tuile timbre', 'data-action': 'missions', onclick: () => { ctx.clic(); ctx.ouvrir('missions'); } }, icone('cible'), h('b', {}, 'Missions'), h('small', {}, `score ×${multiplier(p)}`)),
+      h('button', { class: 'tuile timbre', 'data-action': 'boutique', onclick: () => { ctx.clic(); ctx.ouvrir('boutique'); } }, icone('personnage'), h('b', {}, 'Messagers'), h('small', {}, `${p.owned.length} sur ${CHARACTERS.length}`)),
+      h('button', { class: 'tuile timbre', 'data-action': 'defi', onclick: () => { ctx.clic(); ctx.ouvrir('defi'); } }, icone(defiFait ? 'coche' : 'calendrier'), h('b', {}, 'Défi'), h('small', {}, defiFait ? 'réussi' : 'du jour')),
     ),
   );
 }
@@ -102,6 +95,7 @@ export function listeMissions(ctx: Ctx, stats?: RunStats): HTMLElement {
         h('div', { class: 'jauge' }, h('div', { class: 'jauge-fill', style: { transform: `scaleX(${frac})` } })),
         h('div', { class: 'mission-progres' }, `${fmt(Math.min(v, m.cible))} / ${fmt(m.cible)}${t?.scope === 'total' ? ' · au total' : ''}`),
       ),
+      m.faite ? tampon('Livré') : null,
     );
   }));
 }
@@ -182,13 +176,13 @@ export function ecranDefi(ctx: Ctx): HTMLElement {
   return h('section', { class: 'ecran panneau-ecran' },
     entete(ctx, 'Défi du jour'),
     h('div', { class: 'panneau' },
-      h('div', { class: 'defi-date' }, `${j}/${m}/${a}`),
+      h('div', { class: 'defi-date' }, tampon(`${j}/${m}/${a}`, 'date')),
       h('h3', { class: 'defi-titre' }, d.titre),
       h('p', {}, 'La même course pour tous les messagers d\'Ombrelune, avec ses règles du jour.'),
       h('div', { class: 'modifs' }, ...d.modifiers.map((k) => h('div', { class: 'modif' }, h('b', {}, MODIFIER_TEXT[k].nom), h('small', {}, MODIFIER_TEXT[k].desc)))),
       h('div', { class: 'defi-objectif' }, h('small', {}, 'Objectif'), h('b', {}, `${fmt(d.objectif)} points`), h('span', { class: 'chip' }, '+2 ', icone('sceau'))),
       h('div', { class: 'defi-etat' }, aujourdhui && p.defi.reussi ? 'Défi réussi ! Tu peux encore battre ton score.' : aujourdhui ? `Ton meilleur aujourd'hui : ${fmt(p.defi.meilleur)}` : 'Pas encore tenté aujourd\'hui.'),
-      h('button', { class: 'btn btn-principal', 'data-action': 'lancer-defi', onclick: () => ctx.courir(true) }, h('span', { class: 'btn-titre' }, 'Relever le défi')),
+      pli('Relever le défi', null, { 'data-action': 'lancer-defi' }, () => ctx.courir(true)),
     ),
   );
 }
