@@ -32,9 +32,9 @@ try {
   await until(page, 'le jeu démarre', () => window.__kevfugue?.etatCourant === 'titre' && !!document.querySelector('[data-action=courir]'), 30000);
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   check(await page.evaluate(() => window.__kevfugue.run.player.z > 5), 'la démo court derrière le menu');
-  await page.evaluate(() => Promise.all(['800 20px "Baloo 2"', 'italic 900 20px Fraunces'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
+  await page.evaluate(() => Promise.all(['800 20px "Baloo 2"', '20px Yellowtail'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
   check(
-    await page.evaluate(() => ['Baloo 2', 'Fraunces'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
+    await page.evaluate(() => ['Baloo 2', 'Yellowtail'].every((n) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === n && f.status === 'loaded'))),
     'polices embarquées chargées (hors ligne)',
   );
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
@@ -55,7 +55,7 @@ try {
 
   // Course au doigt, monde ralenti pour que l'émulateur suive les gestes.
   await tapOn(page, '[data-action=courir]');
-  if (!(await until(page, 'la course démarre au toucher de « Courir »', () => window.__kevfugue.etatCourant === 'course', 10000))) throw new Error('la course n’a pas démarré');
+  if (!(await until(page, 'la course démarre au toucher de « Livrer »', () => window.__kevfugue.etatCourant === 'course', 10000))) throw new Error('la course n’a pas démarré');
   await page.evaluate(() => { window.__kevfugue.timeScale = 0.3; });
   await page.waitForFunction(() => window.__kevfugue.run.player.z > 8, null, { timeout: 20000 });
   // La glissade d'abord : vers le bas en plein saut, c'est un plongeon, pas une glissade.
