@@ -17,10 +17,22 @@ Ombrelune est une ville de toits d'ardoise, de cheminées et de lanternes. Ses m
 
 Le jeu suit une grille de qualité tirée des jeux mobiles les plus téléchargés ; chaque point est mesuré par un test.
 
-- **Accueil** : un seul gros bouton, « Courir », centré à 75,5 % de la hauteur (zone du pouce), 280 × 71 px. Missions, Messagers et Défi sont des entrées discrètes, tout en bas. Un toucher suffit pour jouer.
+- **Accueil** : un seul gros bouton, le pli « Livrer », centré à 75,5 % de la hauteur (zone du pouce), 280 × 72 px. Missions, Messagers et Défi sont trois petits timbres à plat, tout en bas. Un toucher suffit pour jouer.
 - **Premier geste guidé** : à la première course, une main fantôme mime le glissement à faire (celui qui franchit l'obstacle qui arrive), le coureur reste éclairé, le reste s'assombrit et le monde tourne au ralenti. Elle ne prend aucun toucher. Dès le premier geste, elle s'efface pour de bon (drapeau `premierGeste` de la sauvegarde) ; les règles suivantes arrivent une à la fois, en jouant.
-- **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Rejouer » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Rejouer » est utilisable tout de suite.
-- **Lisibilité** : toutes les cibles font au moins 44 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, cadenas, niveau en chiffres) ; or, menthe et rouge de cire restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
+- **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Nouvelle tournée » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Nouvelle tournée » est utilisable tout de suite.
+- **Lisibilité** : toutes les cibles font au moins 48 px et aucun texte n'est sous 12 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont un papier opaque ou une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, tampon « Livré », cadenas, niveau en chiffres) ; abricot, cire, violet et papier restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
+
+## Identité : la sacoche du messager (1.5.0)
+
+L'interface est faite de ce que le messager porte dans sa sacoche. Rien n'a changé dans la course elle-même.
+
+- **Matière** : papier à lettres crème, encre violette, cire corail. Les panneaux sont des feuilles, les petits compteurs des étiquettes aux coins coupés.
+- **Lettrage** : Yellowtail pour les titres (embarquée dans `src/fonts/yellowtail/`, licence Apache 2.0), Baloo 2 pour le reste.
+- **Bouton** : le pli à livrer, une enveloppe au liseré « par avion » fermée d'un sceau de cire. Il n'y en a qu'un par écran.
+- **Vocabulaire** : on ne joue pas, on livre. « Livrer », « Nouvelle tournée », « Finir la tournée », missions tamponnées « Livré ».
+- **Mouvement** : le titre est un timbre d'Ombrelune oblitéré par la poste des toits ; il bat doucement au vent.
+- **En course** : bordereau du score, bande d'élan « par avion », sceau de la Fugue, consignes en télégramme. Les plumes volent toujours jusqu'au compteur.
+- Palette : `#3A2A6B`, `#F7B267`, `#F25C54`, `#F4F1DE`. Les feuilles de style sont rangées par objet dans `src/styles/` (`papier.css`, `titre.css`, `menus.css`, `hud.css`, `guide.css`, `fin.css`), la papeterie dans `src/ui/poste.ts`.
 
 ## Sensations de course (1.4.0)
 
@@ -45,10 +57,10 @@ Le jeu suit une grille de qualité tirée des jeux mobiles les plus télécharg�
 
 ## Technique
 
-- TypeScript strict, Vite, aucune dépendance à l'exécution (polices Fraunces et Baloo 2 embarquées).
+- TypeScript strict, Vite, aucune dépendance à l'exécution (polices Yellowtail et Baloo 2 embarquées).
 - `src/core` : simulation pure et déterministe, sans DOM (physique, motifs, course, robot, missions, profil, sauvegarde, défi, guide des premiers pas dans `guide.ts`, mots de fin de course dans `praise.ts`).
 - `src/render` : rendu Canvas 2D en pseudo-3D (ciels peints pré-rendus, immeubles, obstacles, coureurs dessinés en vectoriel, particules recyclées).
-- `src/ui` : application, écrans (`screens.ts`, fins de course dans `fin.ts`), HUD, main fantôme, commandes tactiles, sons et musique synthétisés (Web Audio).
+- `src/ui` : application, écrans (`screens.ts`, fins de course dans `fin.ts`, pli, timbre et tampons dans `poste.ts`), HUD, main fantôme, commandes tactiles, sons et musique synthétisés (Web Audio).
 - Pas de temps fixe à 60 Hz, qualité graphique automatique (la résolution baisse si l'appareil peine).
 - Sauvegarde versionnée (v4) avec somme de contrôle, copie de secours, migrations depuis v1, v2 et v3, correction des valeurs absurdes, code de transfert entre appareils (les codes KF3 de la version précédente se chargent toujours).
 - Hors ligne après la première visite (service worker), installable (manifeste).
@@ -64,8 +76,8 @@ npm run e2e:grille   # la grille seule (deux téléphones, une minute)
 PARCOURS=complet npm run e2e   # + une course de 12 000 m
 ```
 
-- **Tests unitaires** : guide des premiers pas, mots de fin de course, palette (contrastes, daltonisme, jamais la couleur seule), physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
-- **Grille** (`tests/e2e/grille.mjs`), sur deux téléphones debout (412 × 915 et 360 × 640) : taille et position du bouton d'accueil, un toucher avant de jouer, main fantôme visible, traversée par le doigt, puis disparue pour de bon, premier geste en moins de 10 s, chute relancée en un toucher, résultats en file, et sur chaque écran les cibles (44 px) et le contraste réel de chaque texte, mesuré sur les pixels peints derrière lui (`tests/e2e/grille-kit.mjs`).
+- **Tests unitaires** : habillage (`tests/unit/habillage.test.ts` : police embarquée et sa licence, verbe, formes, animations limitées à `transform` et `opacity`, mouvement réduit, cibles, HUD sans allocation par image), guide des premiers pas, mots de fin de course, palette (contrastes, daltonisme, jamais la couleur seule), physique du coureur (saut, glissade, plongeon, rampe, caisses, trous, chocs frontaux et latéraux), course (graines, bonus, Fugue, Brume, relance, quartiers), chaque motif franchi par le robot à vitesse lente et maximale (et en miroir), robot qui court 5 000 m sur dix graines, missions, boutique, défi, sauvegarde (corruption, secours, migrations, transfert).
+- **Grille** (`tests/e2e/grille.mjs`), sur deux téléphones debout (412 × 915 et 360 × 640) : taille et position du bouton d'accueil, un toucher avant de jouer, main fantôme visible, traversée par le doigt, puis disparue pour de bon, premier geste en moins de 10 s, chute relancée en un toucher, résultats en file, l'habillage (verbe « Livrer », pli, timbres dentelés, Yellowtail chargée sans appel distant), et sur chaque écran les cibles (48 px), la taille des textes (12 px) et le contraste réel de chaque texte, mesuré sur les pixels peints derrière lui (`tests/e2e/grille-kit.mjs`).
 - **Parcours de bout en bout** : un robot joue au doigt dans un navigateur au format téléphone. Il demande au jeu le geste conseillé et le fait par un vrai glissement : menus, course, pause, quatre quartiers, chute, relance, résultats, rechargement, migration d'une vieille sauvegarde, boutique, défi du jour, sauvegarde corrompue, code de transfert, réglages.
 - La CI GitHub Actions bloque sur tout cela, puis publie le site sur GitHub Pages.
 
