@@ -22,6 +22,16 @@ Le jeu suit une grille de qualité tirée des jeux mobiles les plus télécharg�
 - **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Nouvelle tournée » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Nouvelle tournée » est utilisable tout de suite.
 - **Lisibilité** : toutes les cibles font au moins 48 px et aucun texte n'est sous 12 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont un papier opaque ou une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, tampon « Livré », cadenas, niveau en chiffres) ; abricot, cire, violet et papier restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
 
+## Les pigeons d'Ombrelune (1.6.0)
+
+La ville vit dès la première seconde (`src/render/pigeons.ts`) :
+
+- une nuée de onze pigeons picore juste devant le messager ; au départ, elle s'envole dans un froissement d'ailes, en semant quelques plumes ;
+- une deuxième nuée attend vers la quatrième seconde, puis une environ tous les 55 m ;
+- les oiseaux montent et s'écartent au-dessus de la tête du messager. Ils sont décoratifs (aucune collision) et leur vol ne dépend que de la distance, au ralenti comme en Fugue.
+
+![Avant / après](docs/captures/pigeons-avant-apres.webp)
+
 ## Identité : la sacoche du messager (1.5.0)
 
 L'interface est faite de ce que le messager porte dans sa sacoche. Rien n'a changé dans la course elle-même.

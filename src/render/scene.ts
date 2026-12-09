@@ -11,12 +11,17 @@ import { biomeBlend, PALETTES, type Palette } from './palettes';
 import { drawRunnerBack, type Pose } from './runner';
 import { paintSky } from './sky';
 import { makeSprites, type Sprites } from './sprites';
+import { nuees, oiseau, type Oiseau } from './pigeons';
 
 const BEHIND = 5.6;
 const CAM_H = 4.3;
 const FAR = 150;
 const SEG = 2.5;
 const ROAD_HALF = 3.7;
+/** Pigeons : plumage gris-lilas, ailes ardoise, gorge irisée. */
+const PIGEON: RGB = [168, 164, 190];
+const PIGEON_AILE: RGB = [92, 90, 120];
+const PIGEON_GORGE: RGB = [96, 140, 128];
 
 interface Proj {
   x: number;
@@ -203,6 +208,7 @@ export class Scene {
       if (c.taken || c.z < this.camZ + 1 || c.z > this.camZ + FAR * 0.8) continue;
       this.items.push({ z: c.z, draw: () => this.drawPickup(c.kind, c.x, c.y, c.z, c.id) });
     }
+    this.queuePigeons(run);
     this.items.push({ z: p.z + 0.01, draw: () => this.drawPlayer(run) });
     this.items.sort((a, b) => b.z - a.z);
     for (const it of this.items) it.draw();
@@ -230,6 +236,72 @@ export class Scene {
       g.fillStyle = `rgba(255,245,230,${Math.min(0.8, this.flash).toFixed(2)})`;
       g.fillRect(-20, -20, this.w + 40, this.h + 40);
       this.flash = Math.max(0, this.flash - dt * 3);
+    }
+    g.restore();
+  }
+
+  /** Pigeons d'Ombrelune : posés sur le toit devant, ils s'envolent au passage du messager. */
+  private queuePigeons(run: Run): void {
+    const pz = run.player.z;
+    for (const nu of nuees(run.cfg.seed, this.camZ - 4, this.camZ + FAR * 0.6)) {
+      for (let i = 0; i < nu.n; i++) {
+        const o = oiseau(nu, i, pz, this.t);
+        if (o.y > 22 || o.z < this.camZ + 0.6) continue;
+        this.items.push({ z: o.z, draw: () => this.drawPigeon(o) });
+      }
+    }
+  }
+
+  private drawPigeon(o: Oiseau): void {
+    const pr = this.proj(o.x, o.y, o.z);
+    if (!pr) return;
+    const u = 0.5 * pr.s;
+    if (u < 0.6) return;
+    const g = this.g;
+    const corps = css(this.fog(PIGEON, pr.dz));
+    const sombre = css(this.fog(PIGEON_AILE, pr.dz));
+    const gorge = css(this.fog(PIGEON_GORGE, pr.dz));
+    g.save();
+    g.translate(pr.x, pr.y);
+    if (!o.vole) {
+      // Posé : corps rond, tête qui picore, queue sombre.
+      g.fillStyle = 'rgba(10,6,24,0.25)';
+      g.beginPath();
+      g.ellipse(0, 0, u * 0.7, u * 0.2, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = sombre;
+      g.beginPath();
+      g.ellipse(-u * 0.15 * o.cote, -u * 0.25, u * 0.55, u * 0.18, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = corps;
+      g.beginPath();
+      g.ellipse(0, -u * 0.45, u * 0.5, u * 0.38, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = gorge;
+      g.beginPath();
+      g.arc(u * 0.32 * o.cote, -u * (0.78 - o.y * 6), u * 0.2, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      // En vol : ailes qui battent, vu de dessous ou de derrière.
+      const a = o.aile;
+      const env = u * 1.35;
+      g.rotate(o.cote * 0.18);
+      g.fillStyle = sombre;
+      for (const s of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(0, -u * 0.1);
+        g.quadraticCurveTo(s * env * 0.5, -u * 0.25 - a * u * 0.9, s * env, -a * u * 0.75);
+        g.quadraticCurveTo(s * env * 0.55, u * 0.2, 0, u * 0.15);
+        g.fill();
+      }
+      g.fillStyle = corps;
+      g.beginPath();
+      g.ellipse(0, 0, u * 0.28, u * 0.42, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = gorge;
+      g.beginPath();
+      g.arc(0, -u * 0.38, u * 0.17, 0, Math.PI * 2);
+      g.fill();
     }
     g.restore();
   }
@@ -1042,7 +1114,7 @@ export class Scene {
     return p ? { x: p.x / this.dpr, y: p.y / this.dpr, s: p.s / this.dpr } : null;
   }
 
-  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie' | 'depart', x: number, y: number, z: number, couleur?: string): void {
+  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie' | 'depart' | 'envol', x: number, y: number, z: number, couleur?: string): void {
     const p = this.proj(x, y, z);
     if (!p) return;
     const d = this.dpr;
@@ -1062,6 +1134,10 @@ export class Scene {
       case 'depart':
         this.particles.emit('point', p.x, p.y, 26, { color: 'rgba(240,232,250,0.85)', speed: 240 * d, size: 0.14 * p.s, life: 0.7, up: 70 * d, spread: 1.1 * p.s });
         this.particles.emit('etincelle', p.x, p.y - 0.6 * p.s, 8, { color: '#ffe3a0', speed: 140 * d, size: 7 * d, life: 0.5, up: 60 * d });
+        return;
+      case 'envol':
+        // Plumes arrachées à l'envol : elles flottent et retombent doucement.
+        this.particles.emit('eclat', p.x, p.y, 10, { color: 'rgba(236,232,246,0.9)', speed: 120 * d, size: 0.09 * p.s, life: 1.1, gravity: 60 * d, up: 90 * d, spread: 1.6 * p.s });
         return;
       case 'parapluie':
         this.particles.emit('eclat', p.x, p.y, 10, { color: '#e8463c', speed: 220 * d, size: 0.2 * p.s, life: 0.6, gravity: 600 * d });
