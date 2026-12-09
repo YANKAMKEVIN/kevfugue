@@ -55,9 +55,9 @@ export function timbreTitre(): HTMLElement {
         h('div', { class: 'cachet-titre', 'aria-hidden': 'true', html: CACHET }),
         h('div', { class: 'timbre-pays' }, 'Postes d\'Ombrelune'),
         h('div', { class: 'timbre-lune', 'aria-hidden': 'true' }),
-        h('h1', { class: 'logo-fugue' }, 'Kevfugue'),
+        h('h1', { class: 'logo-fugue' }, 'Run Kev Run'),
         h('div', { class: 'timbre-toits', 'aria-hidden': 'true' }),
-        h('div', { class: 'logo-sous' }, 'la Course des toits'),
+        h('div', { class: 'logo-sous' }, 'Cours, saute, ne t’arrête pas'),
       ),
     ),
   );

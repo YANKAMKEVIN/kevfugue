@@ -110,7 +110,7 @@ async function telephone(largeur, hauteur) {
   });
   verifier(habit.verbe === 'Livrer' && /Yellowtail/.test(habit.police), `le verbe du jeu est « ${habit.verbe} », écrit en Yellowtail`);
   verifier(habit.chargee && habit.distants.length === 0, `Yellowtail est chargée depuis les fichiers du jeu, aucun appel distant${habit.distants.length ? ` (${habit.distants.join(', ')})` : ''}`);
-  verifier(habit.titre === 'Kevfugue' && /Yellowtail/.test(habit.policeTitre) && habit.dents === 'dotted', 'le titre est un timbre dentelé, lettré en Yellowtail');
+  verifier(habit.titre === 'Run Kev Run' && /Yellowtail/.test(habit.policeTitre) && habit.dents === 'dotted', 'le titre est un timbre dentelé, lettré en Yellowtail');
   verifier(habit.centreLogo < 0.46 && habit.logoDedans, `le timbre est posé à gauche, pas en affiche centrée (centre à ${(habit.centreLogo * 100).toFixed(0)} % de la largeur)`);
   verifier(habit.rayon <= 4 && habit.avion && habit.sceau, `le bouton d'action est un pli : angles vifs (${habit.rayon} px), liseré « par avion », sceau de cire`);
   verifier(habit.tuiles.length === 3 && habit.tuiles.every((t) => t === 'dotted'), 'les trois entrées du menu sont des timbres dentelés');
