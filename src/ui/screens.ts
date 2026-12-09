@@ -216,7 +216,7 @@ export function ecranReglages(ctx: Ctx, message = ''): HTMLElement {
         h('li', {}, 'Deux trébuchements rapprochés et la ', h('b', {}, 'Brume'), ' te rattrape.'),
         h('li', {}, 'Clavier : flèches ou ZQSD, Maj pour la Fugue, P pour la pause.'),
       ),
-      h('p', { class: 'note' }, 'KEVFUGUE · un jeu original de Kevin Creations.'),
+      h('p', { class: 'note' }, 'RUN KEV RUN · un jeu original de Kevin Creations.'),
     ),
   );
 }
