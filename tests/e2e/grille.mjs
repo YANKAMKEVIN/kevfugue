@@ -208,6 +208,9 @@ async function telephone(largeur, hauteur) {
   // La règle suivante arrive seule, en jouant.
   await page.waitForFunction(() => window.__kevfugue.run.player.z > 26 && document.querySelector('.hint.on'), null, { timeout: 8000 }).catch(() => {});
   verifier(await page.locator('.hint.on .hint-texte').isVisible(), `une règle à la fois : « ${await page.locator('.hint-texte').textContent().catch(() => '')} »`);
+  // La ville vit : les pigeons posés devant le messager se sont envolés à son passage, dès la première seconde.
+  const pigeons = await jeu(() => window.__kevfugue.pigeonsEnvoles);
+  verifier(pigeons >= 15, `deux nuées de pigeons se sont envolées au passage du messager (${pigeons} oiseaux)`);
   await pause(300);
   await capture('3_consigne');
   await lisible('course');

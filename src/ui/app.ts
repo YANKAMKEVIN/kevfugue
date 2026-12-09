@@ -14,6 +14,7 @@ import { PALETTES } from '../render/palettes';
 import { Audio } from './audio';
 import { fmt, h, vibrer } from './dom';
 import { arretChute, serieFrole, vibeFor } from '../render/juice';
+import { envolee, ENVOL, nuees } from '../render/pigeons';
 import { Hud } from './hud';
 import { Controls } from './input';
 import type { ActionRetour } from '../native/retour';
@@ -51,6 +52,10 @@ export class App implements Ctx {
   private onglet: 'persos' | 'ameliorations' = 'persos';
   run: Run;
   private demo = true;
+  /** Nuées de pigeons déjà envolées pendant cette course (bruit d'ailes joué une seule fois chacune). */
+  private nueesEnvolees = new Set<number>();
+  /** Pigeons envolés depuis le début de la course (tests). */
+  pigeonsEnvoles = 0;
   private demoBot = new Bot();
   private enDefi = false;
   private acc = 0;
@@ -202,6 +207,8 @@ export class App implements Ctx {
     this.scene.setLook(characterById(this.profile.selected).look);
     this.scene.particles.clear();
     this.annoncees.clear();
+    this.nueesEnvolees.clear();
+    this.pigeonsEnvoles = 0;
     for (const k of POWER_KINDS) this.durees[k] = powerDuration(k, this.profile.upgrades[k], k === 'aimant' ? this.run.cfg.perks.aimant : k === 'cerfvolant' ? this.run.cfg.perks.cerfvolant : 1);
     this.hud.reset(this.run.cfg.multiplier);
     this.tutoEtape = this.profile.tutoriel ? GUIDE_FINI : 0;
@@ -338,6 +345,7 @@ export class App implements Ctx {
     }
     this.scene.draw(this.run, this.etat === 'pause' || this.etat === 'relance' || this.etat === 'resultats' ? 0 : dtReel);
     if (!this.demo) {
+      if (this.etat === 'course') this.envols();
       this.hud.update(this.run, this.durees);
       if (this.etat === 'course') this.guidage();
     }
@@ -583,6 +591,18 @@ export class App implements Ctx {
   }
 
   /** Accès pour le robot de test de bout en bout. */
+  /** Une nuée de pigeons prend peur au passage du messager : froissement d'ailes et plumes en l'air. */
+  private envols(): void {
+    const p = this.run.player;
+    for (const nu of nuees(this.run.cfg.seed, p.z - 2, p.z + ENVOL + 2)) {
+      if (this.nueesEnvolees.has(nu.id) || !envolee(nu, p.z)) continue;
+      this.nueesEnvolees.add(nu.id);
+      this.pigeonsEnvoles += nu.n;
+      this.audio.play('envol');
+      this.scene.burst('envol', nu.x, 0.6, nu.z);
+    }
+  }
+
   get etatCourant(): Etat {
     return this.etat;
   }

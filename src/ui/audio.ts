@@ -2,7 +2,7 @@
  * Sons et musique synthétisés en direct (Web Audio) : aucun fichier à télécharger.
  * La musique est un petit séquenceur : batterie, basse et arpège, une tonalité par quartier.
  */
-export type Sfx = 'saut' | 'glisse' | 'plume' | 'bonus' | 'choc' | 'trebuche' | 'fugue' | 'brume' | 'mission' | 'clic' | 'refus' | 'parapluie' | 'record' | 'quartier' | 'achat';
+export type Sfx = 'saut' | 'glisse' | 'plume' | 'bonus' | 'choc' | 'trebuche' | 'fugue' | 'brume' | 'mission' | 'clic' | 'refus' | 'parapluie' | 'record' | 'quartier' | 'achat' | 'envol';
 
 const GAMMES: number[][] = [
   [0, 3, 7, 10, 12, 15], // ardoise : mineur doux
@@ -235,6 +235,11 @@ export class Audio {
         return;
       case 'quartier':
         [0, 7, 12].forEach((n, i) => this.tone(t + i * 0.12, midi(67 + n), 0.6, 'sine', 0.08, 5000, bus));
+        return;
+      case 'envol':
+        // Froissement d'ailes : une rafale de petits battements filtrés, qui s'éloigne.
+        for (let i = 0; i < 7; i++) this.noiseHit(t + i * 0.045 + Math.random() * 0.02, 0.06, 0.16 * (1 - i / 9), 'bandpass', 1400 + i * 160, bus);
+        this.tone(t + 0.05, 1900, 0.09, 'sine', 0.025, 6000, bus, 2300);
         return;
       case 'clic':
         this.tone(t, 900, 0.05, 'sine', 0.06, 6000, bus);
