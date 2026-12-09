@@ -1,6 +1,6 @@
 {
-  "name": "KEVFUGUE · la Course des toits",
-  "short_name": "Kevfugue",
+  "name": "Run Kev Run — Cours, saute, ne t'arrête pas",
+  "short_name": "Run Kev Run",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "portrait",
@@ -8,8 +8,15 @@
   "theme_color": "#1b1638",
   "lang": "fr",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }
