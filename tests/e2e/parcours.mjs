@@ -143,6 +143,10 @@ await capture('07_fugue');
 const gestes = await jouerAuDoigt(650);
 s = await stats();
 verifier((await etat()) === 'course' && s.distance >= 650, `650 m courus au doigt (${gestes} gestes, ${s.plumes} plumes)`);
+{
+  const j = await jeu(() => ({ franchis: window.__kevfugue.jalonsFranchis, vues: window.__kevfugue.scenePublic.jalonsDessines }));
+  verifier(j.franchis >= 7 && j.vues >= 1, `jalons : ${j.franchis} banderoles de distance franchies en 650 m, ${j.vues} en vue devant`);
+}
 await capture('08_course');
 await pause(800);
 const posees = await jeu(() => window.__kevfugue.plumesPosees);
@@ -198,7 +202,10 @@ verifier((await etat()) === 'resultats', 'écran des résultats');
 verifier(Number(await page.locator('.res-score').getAttribute('data-score')) === scoreFinal, 'le score affiché est celui de la course');
 await capture('14_resultats');
 const profil = await jeu(() => ({ ...window.__kevfugue.profile }));
-verifier(profil.plumes === plumesCourse, 'les plumes de la course sont créditées');
+// Si la course a rempli les trois missions, le rang monte et ajoute 150 × rang plumes.
+const rangAtteint = await jeu(() => window.__kevfugue.dernierRapport?.rangAtteint ?? null);
+const plumesAttendues = plumesCourse + (rangAtteint ? 150 * rangAtteint : 0);
+verifier(profil.plumes === plumesAttendues, `les plumes de la course sont créditées (${profil.plumes} pour ${plumesCourse} ramassées${rangAtteint ? `, rang ${rangAtteint} atteint` : ''})`);
 verifier(profil.meilleurScore === scoreFinal, 'le record est enregistré');
 
 console.log('Sauvegarde');

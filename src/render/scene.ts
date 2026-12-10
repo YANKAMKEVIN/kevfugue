@@ -12,6 +12,7 @@ import { drawRunnerBack, type Pose } from './runner';
 import { paintSky } from './sky';
 import { makeSprites, type Sprites } from './sprites';
 import { nuees, oiseau, type Oiseau } from './pigeons';
+import { flotte, jalons, type Jalon } from './jalons';
 
 const BEHIND = 5.6;
 const CAM_H = 4.3;
@@ -82,6 +83,12 @@ export class Scene {
   detail: 'haute' | 'basse' = 'haute';
   private items: Drawable[] = [];
   private nuit = false;
+  /** Meilleure distance du joueur (m) : la banderole rouge du record y est tendue. */
+  recordDistance = 0;
+  /** Dernière banderole franchie et son âge (s) : elle claque ; celle du record se déchire. */
+  passage: { z: number; record: boolean; age: number } | null = null;
+  /** Compteur pour les tests : banderoles dessinées à la dernière image. */
+  jalonsDessines = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -199,6 +206,7 @@ export class Scene {
     // Liste peinte du plus loin au plus proche.
     this.items.length = 0;
     this.queueLanterns();
+    this.queueJalons(dt);
     for (const o of run.obstacles) {
       if (o.z > this.camZ + FAR || o.z + o.len < this.camZ + 0.5) continue;
       if (o.kind === 'trou') this.items.push({ z: o.z + o.len, draw: () => this.drawGapWall(o) });
@@ -548,6 +556,112 @@ export class Scene {
         }
       }
     }
+  }
+
+  /** Banderoles « par avion » tous les 100 m, et banderole rouge du record. */
+  private queueJalons(dt: number): void {
+    if (this.passage) this.passage.age += dt;
+    const liste = jalons(this.camZ + 0.3, this.camZ + FAR * 0.9, this.recordDistance);
+    this.jalonsDessines = liste.length;
+    for (const j of liste) this.items.push({ z: j.z, draw: () => this.drawJalon(j) });
+  }
+
+  private drawJalon(j: Jalon): void {
+    const g = this.g;
+    const X = ROAD_HALF + 0.15;
+    const pl = this.proj(-X, 0, j.z);
+    const pr = this.proj(X, 0, j.z);
+    const hl = this.proj(-X, 5.5, j.z);
+    if (!pl || !pr || !hl) return;
+    const s = pl.s;
+    const dz = pl.dz;
+    const passe = this.passage && this.passage.z === j.z ? this.passage.age : -1;
+    // Poteaux.
+    g.strokeStyle = css(this.fog(shade(this.fr.toit, -0.35), dz));
+    g.lineWidth = Math.max(1, 0.16 * s);
+    g.beginPath();
+    g.moveTo(pl.x, pl.y);
+    g.lineTo(hl.x, hl.y);
+    g.moveTo(pr.x, pr.y);
+    g.lineTo(pr.x, hl.y);
+    g.stroke();
+    const A = 2.85;
+    const haut = 5.15;
+    const bas = 3.95;
+    const tl = this.proj(-A, haut, j.z);
+    const br = this.proj(A, bas, j.z);
+    if (!tl || !br) return;
+    const fond: RGB = j.record ? [200, 52, 58] : [246, 238, 219];
+    const encre: RGB = j.record ? [255, 244, 222] : [46, 37, 80];
+    const W = br.x - tl.x;
+    const H = br.y - tl.y;
+    const ond = flotte(this.t + j.z * 0.01, passe);
+    g.save();
+    g.translate(tl.x, tl.y);
+    if (j.record && passe >= 0) {
+      // Record franchi : la banderole a éclaté en confettis, il ne reste que les poteaux.
+      g.restore();
+      return;
+    }
+    // Toile qui ondule : bord bas en vague.
+    g.fillStyle = 'rgba(10,6,24,0.22)';
+    g.fillRect(W * 0.03, H * 0.12, W, H);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(W, 0);
+    const n = 6;
+    for (let i = n; i >= 0; i--) {
+      const u = i / n;
+      g.lineTo(W * u, H + Math.sin(u * 9 + this.t * 4) * H * 0.06 + ond * H * Math.sin(u * Math.PI));
+    }
+    g.closePath();
+    g.fillStyle = css(this.fog(fond, dz));
+    g.fill();
+    // Liseré « par avion » : losanges rouges et bleus en haut et en bas.
+    if (!j.record && W > 40) {
+      const b = Math.max(1.5, H * 0.12);
+      const pas = b * 2.4;
+      for (let x = 0, i = 0; x < W - pas * 0.5; x += pas, i++) {
+        g.fillStyle = css(this.fog(i % 2 ? [58, 53, 119] : [224, 82, 74], dz));
+        for (const y of [0, H - b]) {
+          g.beginPath();
+          g.moveTo(x + b * 0.6, y);
+          g.lineTo(x + pas * 0.5 + b * 0.6, y);
+          g.lineTo(x + pas * 0.5, y + b);
+          g.lineTo(x, y + b);
+          g.closePath();
+          g.fill();
+        }
+      }
+    }
+    // Inscription.
+    const taille = H * 0.5;
+    if (taille >= 6) {
+      g.fillStyle = css(this.fog(encre, dz));
+      g.font = `800 ${taille.toFixed(1)}px "Baloo 2", system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const cx = W / 2;
+      const cy = H * 0.53 + ond * H * 0.5;
+      if (j.record) {
+        // Couronne devant le mot « Record ».
+        const tw = g.measureText(j.texte).width;
+        const c = taille * 0.42;
+        const x0 = cx - tw / 2 - c * 1.6;
+        g.beginPath();
+        g.moveTo(x0 - c, cy + c * 0.6);
+        g.lineTo(x0 - c, cy - c * 0.5);
+        g.lineTo(x0 - c * 0.5, cy);
+        g.lineTo(x0, cy - c * 0.8);
+        g.lineTo(x0 + c * 0.5, cy);
+        g.lineTo(x0 + c, cy - c * 0.5);
+        g.lineTo(x0 + c, cy + c * 0.6);
+        g.closePath();
+        g.fill();
+        g.fillText(j.texte, cx + c * 0.6, cy);
+      } else g.fillText(j.texte, cx, cy);
+    }
+    g.restore();
   }
 
   private queueLanterns(): void {
@@ -1114,7 +1228,7 @@ export class Scene {
     return p ? { x: p.x / this.dpr, y: p.y / this.dpr, s: p.s / this.dpr } : null;
   }
 
-  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie' | 'depart' | 'envol', x: number, y: number, z: number, couleur?: string): void {
+  burst(kind: 'plume' | 'brise' | 'atterrit' | 'bonus' | 'parapluie' | 'depart' | 'envol' | 'confettis', x: number, y: number, z: number, couleur?: string): void {
     const p = this.proj(x, y, z);
     if (!p) return;
     const d = this.dpr;
@@ -1141,6 +1255,10 @@ export class Scene {
         return;
       case 'parapluie':
         this.particles.emit('eclat', p.x, p.y, 10, { color: '#e8463c', speed: 220 * d, size: 0.2 * p.s, life: 0.6, gravity: 600 * d });
+        return;
+      case 'confettis':
+        // Record battu : la banderole éclate en confettis rouges, crème et bleus.
+        for (const c of ['#c8343a', '#fff4de', '#3a3577', '#ffd36a']) this.particles.emit('eclat', p.x, p.y, 12, { color: c, speed: 320 * d, size: 0.12 * p.s, life: 1.2, gravity: 420 * d, up: 220 * d, spread: 2.4 * p.s });
         return;
     }
   }

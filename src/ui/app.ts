@@ -15,6 +15,7 @@ import { Audio } from './audio';
 import { fmt, h, vibrer } from './dom';
 import { arretChute, serieFrole, vibeFor } from '../render/juice';
 import { envolee, ENVOL, nuees } from '../render/pigeons';
+import { franchis } from '../render/jalons';
 import { Hud } from './hud';
 import { Controls } from './input';
 import type { ActionRetour } from '../native/retour';
@@ -56,6 +57,10 @@ export class App implements Ctx {
   private nueesEnvolees = new Set<number>();
   /** Pigeons envolés depuis le début de la course (tests). */
   pigeonsEnvoles = 0;
+  /** Banderoles franchies pendant la course (tests) et record de distance battu. */
+  jalonsFranchis = 0;
+  recordBattu = false;
+  private zJalon = 0;
   private demoBot = new Bot();
   private enDefi = false;
   private acc = 0;
@@ -209,6 +214,11 @@ export class App implements Ctx {
     this.annoncees.clear();
     this.nueesEnvolees.clear();
     this.pigeonsEnvoles = 0;
+    this.scene.recordDistance = this.profile.meilleureDistance;
+    this.scene.passage = null;
+    this.zJalon = 0;
+    this.jalonsFranchis = 0;
+    this.recordBattu = false;
     for (const k of POWER_KINDS) this.durees[k] = powerDuration(k, this.profile.upgrades[k], k === 'aimant' ? this.run.cfg.perks.aimant : k === 'cerfvolant' ? this.run.cfg.perks.cerfvolant : 1);
     this.hud.reset(this.run.cfg.multiplier);
     this.tutoEtape = this.profile.tutoriel ? GUIDE_FINI : 0;
@@ -345,7 +355,10 @@ export class App implements Ctx {
     }
     this.scene.draw(this.run, this.etat === 'pause' || this.etat === 'relance' || this.etat === 'resultats' ? 0 : dtReel);
     if (!this.demo) {
-      if (this.etat === 'course') this.envols();
+      if (this.etat === 'course') {
+        this.envols();
+        this.jalonsPasses();
+      }
       this.hud.update(this.run, this.durees);
       if (this.etat === 'course') this.guidage();
     }
@@ -601,6 +614,24 @@ export class App implements Ctx {
       this.audio.play('envol');
       this.scene.burst('envol', nu.x, 0.6, nu.z);
     }
+  }
+
+  /** Banderoles franchies : celle des 100 m claque, celle du record se déchire en confettis. */
+  private jalonsPasses(): void {
+    const p = this.run.player;
+    for (const j of franchis(this.zJalon, p.z, this.scene.recordDistance)) {
+      this.jalonsFranchis++;
+      this.scene.passage = { z: j.z, record: j.record, age: 0 };
+      if (j.record) {
+        this.recordBattu = true;
+        this.audio.play('record');
+        this.scene.burst('confettis', 0, 4.6, j.z);
+        this.scene.flash = Math.max(this.scene.flash, 0.35);
+        this.hud.toast('Record de distance battu !', 'bonus');
+        vibrer(vibeFor('serie'), this.profile.reglages.vibrations && !this.autopilot);
+      }
+    }
+    this.zJalon = p.z;
   }
 
   get etatCourant(): Etat {
