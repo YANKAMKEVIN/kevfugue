@@ -22,6 +22,16 @@ Le jeu suit une grille de qualité tirée des jeux mobiles les plus télécharg�
 - **Fin de course** : la chute dit pourquoi en une ligne et se relance en un toucher (« Repartir » avec un sceau, « Nouvelle tournée » sans). Les résultats arrivent en file, toutes les 300 ms : un titre qui change d'une belle course à l'autre (8 titres), le score, une phrase qui nomme la performance, les missions, et la prochaine récompense en dernier. « Nouvelle tournée » est utilisable tout de suite.
 - **Lisibilité** : toutes les cibles font au moins 48 px et aucun texte n'est sous 12 px ; tous les textes tiennent 4,5:1 (ceux posés sur le ciel ont un papier opaque ou une pastille de nuit) ; aucune information n'est portée par la couleur seule (coche, tampon « Livré », cadenas, niveau en chiffres) ; abricot, cire, violet et papier restent distincts en protanopie, deutéranopie et tritanopie (ΔE ≥ 10).
 
+## Les jalons des toits (1.7.0)
+
+Comme les panneaux de distance des grands jeux de course, des banderoles « par avion » tendues au-dessus du toit disent le chemin parcouru (`src/render/jalons.ts`, dessinées dans `scene.ts`) :
+
+- la première, à 50 m, se voit dès le départ et se franchit vers la cinquième seconde ; ensuite une tous les 100 m ;
+- le record de distance du joueur est une banderole rouge à couronne (« Record 180 m ») : la franchir la fait éclater en confettis, avec le son du record, un éclair et « Record de distance battu ! » ;
+- la toile flotte, claque au passage, et tout est dessiné à plat (quelques aplats et un texte) pour rester léger sur Android.
+
+![Avant / après](docs/captures/jalons-avant-apres.webp)
+
 ## Les pigeons d'Ombrelune (1.6.0)
 
 La ville vit dès la première seconde (`src/render/pigeons.ts`) :

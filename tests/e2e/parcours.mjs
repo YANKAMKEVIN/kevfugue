@@ -143,6 +143,10 @@ await capture('07_fugue');
 const gestes = await jouerAuDoigt(650);
 s = await stats();
 verifier((await etat()) === 'course' && s.distance >= 650, `650 m courus au doigt (${gestes} gestes, ${s.plumes} plumes)`);
+{
+  const j = await jeu(() => ({ franchis: window.__kevfugue.jalonsFranchis, vues: window.__kevfugue.scenePublic.jalonsDessines }));
+  verifier(j.franchis >= 7 && j.vues >= 1, `jalons : ${j.franchis} banderoles de distance franchies en 650 m, ${j.vues} en vue devant`);
+}
 await capture('08_course');
 await pause(800);
 const posees = await jeu(() => window.__kevfugue.plumesPosees);
